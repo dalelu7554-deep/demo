@@ -699,10 +699,19 @@
       return text;
     }
 
+    async function fetchWithTimeout(url, options = {}, timeoutMs = 9000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        return await fetch(url, { ...options, signal: controller.signal });
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
     function loadImageWithTimeout(url, timeoutMs = 25000) {
       return new Promise((resolve, reject) => {
         const img = new Image();
-        img.crossOrigin = 'anonymous';
         const timer = setTimeout(() => {
           img.src = '';
           reject(new Error('生圖逾時，請稍後再試或按「換一張」'));
@@ -720,20 +729,159 @@
       });
     }
 
+    async function imageResponseToDataUrl(response) {
+      const contentType = response.headers.get('content-type') || '';
+      if (!contentType.startsWith('image/')) {
+        throw new Error(`服務未回傳圖片格式：${contentType || 'unknown'}`);
+      }
+
+      const blob = await response.blob();
+      if (blob.size < 1500) {
+        throw new Error('生圖服務回傳的圖片資料無效');
+      }
+
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error('圖片資料讀取失敗'));
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    async function requestHuggingFaceImage(prompt) {
+      const response = await fetchWithTimeout('/api/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt })
+      }, 8000);
+
+      if (!response.ok) {
+        let detail = `HTTP ${response.status}`;
+        try {
+          const error = await response.json();
+          detail = error.detail || error.error || detail;
+        } catch {}
+        throw new Error(detail);
+      }
+
+      return imageResponseToDataUrl(response);
+    }
+
+    async function requestPollinationsImage(prompt, seed) {
+      const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=768&height=480&seed=${seed}&nologo=true`;
+
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 18000);
+        try {
+          const response = await fetch(url, { signal: controller.signal });
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          return await imageResponseToDataUrl(response);
+        } finally {
+          clearTimeout(timer);
+        }
+      } catch {
+        await loadImageWithTimeout(url, 18000);
+        return url;
+      }
+    }
+
+    async function requestAiHordeImage(prompt) {
+      const submitController = new AbortController();
+      const submitTimer = setTimeout(() => submitController.abort(), 12000);
+      let jobId;
+
+      try {
+        const response = await fetch('https://aihorde.net/api/v2/generate/async', {
+          method: 'POST',
+          signal: submitController.signal,
+          headers: {
+            'Content-Type': 'application/json',
+            apikey: '0000000000',
+            'Client-Agent': 'AIImageAssistant:1.0:web'
+          },
+          body: JSON.stringify({
+            prompt: `${prompt} ### blurry, low quality, deformed, watermark, text`,
+            params: { width: 512, height: 512, steps: 20, cfg_scale: 7, n: 1 },
+            nsfw: false,
+            censor_nsfw: true,
+            r2: true,
+            shared: true
+          })
+        });
+        if (!response.ok) throw new Error(`AI Horde 提交失敗 (HTTP ${response.status})`);
+        const data = await response.json();
+        jobId = data.id;
+        if (!jobId) throw new Error('AI Horde 未回傳任務編號');
+      } finally {
+        clearTimeout(submitTimer);
+      }
+
+      const startedAt = Date.now();
+      while (Date.now() - startedAt < 45000) {
+        await new Promise((resolve) => setTimeout(resolve, 2500));
+        const response = await fetchWithTimeout(`https://aihorde.net/api/v2/generate/check/${jobId}`);
+        if (!response.ok) continue;
+
+        const data = await response.json();
+        if (data.faulted || data.is_possible === false) {
+          throw new Error('AI Horde 目前沒有可用的繪圖節點');
+        }
+        if (data.done) break;
+        updateStatus(`AI Horde 排隊中，約需 ${Math.max(1, Math.ceil(data.wait_time || 10))} 秒...`, '#9a7b4f');
+      }
+
+      if (Date.now() - startedAt >= 45000) {
+        throw new Error('AI Horde 排隊逾時');
+      }
+
+      const response = await fetchWithTimeout(`https://aihorde.net/api/v2/generate/status/${jobId}`);
+      if (!response.ok) throw new Error(`AI Horde 讀取結果失敗 (HTTP ${response.status})`);
+      const data = await response.json();
+      const image = data?.generations?.[0]?.img;
+      if (!image) throw new Error('AI Horde 未回傳圖片');
+
+      if (/^https?:\/\//i.test(image)) {
+        try {
+          const imageResponse = await fetchWithTimeout(image, {}, 12000);
+          if (!imageResponse.ok) throw new Error(`HTTP ${imageResponse.status}`);
+          return imageResponseToDataUrl(imageResponse);
+        } catch {
+          await loadImageWithTimeout(image, 12000);
+          return image;
+        }
+      }
+
+      return `data:image/webp;base64,${image}`;
+    }
+
     async function requestNoKeyImage({ rawPrompt, styleKey, variation }) {
       const preset = STYLE_PRESETS[styleKey] || STYLE_PRESETS.morandi;
       const composedPrompt = buildComposedPrompt(rawPrompt, styleKey);
       const seed = Math.floor(Math.random() * 1000000) + variation;
-      const encodedPrompt = encodeURIComponent(composedPrompt);
-      const imageUrl = `https://gen.pollinations.ai/image/${encodedPrompt}?width=768&height=480&seed=${seed}&nologo=true`;
+      const attempts = [
+        ['Hugging Face', () => requestHuggingFaceImage(composedPrompt)],
+        ['Pollinations AI', () => requestPollinationsImage(composedPrompt, seed)],
+        ['AI Horde', () => requestAiHordeImage(composedPrompt)]
+      ];
+      const failures = [];
 
-      await loadImageWithTimeout(imageUrl);
+      for (const [provider, generate] of attempts) {
+        try {
+          updateStatus(`正在透過 ${provider} 生成圖片...`, '#9a7b4f');
+          const imageUrl = await generate();
+          return {
+            imageUrl,
+            description: buildDefaultSummary(rawPrompt, styleKey),
+            providerLabel: `${provider} ・ ${preset.label}`
+          };
+        } catch (error) {
+          console.warn(`${provider} 生圖失敗，嘗試下一個服務：`, error);
+          failures.push(`${provider}：${error.message}`);
+        }
+      }
 
-      return {
-        imageUrl,
-        description: buildDefaultSummary(rawPrompt, styleKey),
-        providerLabel: `免 Key 生圖 ・ ${preset.label}`
-      };
+      throw new Error(`所有生圖服務暫時無法使用。${failures.join('；')}`);
     }
 
     // === 技能 1：語音輸入 (SpeechRecognition) ===
@@ -1038,7 +1186,7 @@
       generateBtn.disabled = true;
       if (retryBtn) retryBtn.disabled = true;
       currentPromptUsed = rawPrompt;
-      updateStatus('正在生成圖片（免 API Key），請稍候...', '#9a7b4f');
+      updateStatus('正在連線至 AI 生圖服務，必要時會自動切換備援...', '#9a7b4f');
 
       try {
         const result = await requestNoKeyImage({
