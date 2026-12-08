@@ -1,51 +1,13 @@
 <!doctype html>
-<!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>AI 圖像生成助手</title>
-  <link rel="stylesheet" href="style.css" />
-</head>
-<body>
-  <div class="container">
-    <header>
-      <h1>AI 圖像生成助手</h1>
-      <p>輸入你想生成的畫面描述，讓 AI 為你創造獨一無二的圖片。</p>
-    </header>
-
-    <main class="card">
-      <div class="status-indicator" id="statusBadge">
-        <span class="dot"></span> 系統就緒 (Ready)
-      </div>
-      
-      <!-- 提示詞輸入區域 -->
-      <div class="input-group">
-        <label for="promptInput" style="display:block; text-align:left; margin-bottom:6px; font-weight:600; font-size:0.9rem;">輸入圖像提示詞 (Prompt)：</label>
-        <textarea id="promptInput" rows="3" placeholder="例如：A cute red panda wearing a spacesuit, digital art, high quality..."></textarea>
-      </div>
-
-      <button class="action-btn" id="generateBtn" onclick="generateImage()">開始生成圖片</button>
-
-      <!-- 生成結果顯示區域 -->
-      <div class="result-container" id="resultContainer" style="display: none; margin-top: 20px; text-align: center;">
-        <p style="font-weight: 600; margin-bottom: 8px;">🎨 生成結果：</p>
-        <img id="generatedImage" src="" alt="生成的圖片" style="max-width: 100%; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);" />
-      </div>
-    </main>
-  </div>
-
   <style>
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background-color: #f7f9fb;
-      color: #333;
     * {
       box-sizing: border-box;
       margin: 0;
-      padding: 20px;
       padding: 0;
     }
 
@@ -54,67 +16,46 @@
       background-color: #f3f4f6;
       color: #1f2937;
       display: flex;
-      justify-content: center;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       min-height: 100vh;
       padding: 20px;
     }
+
     .container {
       width: 100%;
-      max-width: 520px;
+      max-width: 540px;
     }
-    header {
 
-    .header {
+    header {
       text-align: center;
-      margin-bottom: 20px;
       margin-bottom: 24px;
     }
-    header h1 {
-      font-size: 1.8rem;
-      color: #1a1a1a;
-      margin-bottom: 5px;
 
-    .header h1 {
+    header h1 {
       font-size: 28px;
       font-weight: 700;
       color: #111827;
       margin-bottom: 8px;
     }
-    header p {
-      font-size: 0.95rem;
-      color: #666;
 
-    .header p {
+    header p {
       font-size: 14px;
       color: #6b7280;
     }
 
     .card {
-      background: #ffffff;
-      padding: 30px;
       background-color: #ffffff;
       width: 100%;
-      max-width: 540px;
       border-radius: 12px;
       padding: 24px;
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
     }
-    .status-indicator {
 
     .status-badge {
       display: inline-flex;
       align-items: center;
-      font-size: 0.85rem;
-      color: #2b8a3e;
-      background: #ebfbee;
-      padding: 4px 12px;
-      border-radius: 20px;
-      margin-bottom: 20px;
-    }
-    .dot {
       gap: 6px;
       background-color: #ecfdf5;
       color: #059669;
@@ -128,13 +69,9 @@
     .status-dot {
       width: 8px;
       height: 8px;
-      background-color: #40c057;
       background-color: #10b981;
       border-radius: 50%;
-      margin-right: 6px;
     }
-    .input-group {
-      margin-bottom: 15px;
 
     .form-group {
       margin-bottom: 16px;
@@ -147,17 +84,9 @@
       color: #374151;
       margin-bottom: 8px;
     }
-    .input-group textarea {
 
     textarea {
       width: 100%;
-      padding: 10px 14px;
-      border: 1px solid #ced4da;
-      border-radius: 6px;
-      font-size: 0.95rem;
-      box-sizing: border-box;
-      outline: none;
-      resize: vertical;
       height: 88px;
       padding: 12px;
       font-size: 14px;
@@ -169,9 +98,6 @@
       outline: none;
       transition: border-color 0.2s, box-shadow 0.2s;
     }
-    .input-group textarea:focus {
-      border-color: #228be6;
-      box-shadow: 0 0 0 3px rgba(34, 139, 230, 0.1);
 
     textarea:focus {
       border-color: #2563eb;
@@ -181,9 +107,6 @@
     textarea::placeholder {
       color: #9ca3af;
     }
-    .action-btn {
-      background-color: #228be6;
-      color: white;
 
     .btn-primary {
       width: 100%;
@@ -191,23 +114,16 @@
       color: #ffffff;
       font-size: 15px;
       font-weight: 500;
-      padding: 12px;
-      border: none;
       padding: 12px 24px;
-      font-size: 1rem;
+      border: none;
       border-radius: 8px;
       cursor: pointer;
-      width: 100%;
       transition: background-color 0.2s;
     }
-    .action-btn:hover {
-      background-color: #1c7ed6;
 
     .btn-primary:hover {
       background-color: #155ec0;
     }
-    .action-btn:disabled {
-      background-color: #adb5bd;
 
     .btn-primary:disabled {
       background-color: #93c5fd;
@@ -228,95 +144,68 @@
   </style>
 </head>
 <body>
+  <div class="container">
+    <header>
+      <h1>AI 圖像生成助手</h1>
+      <p>輸入你想生成的畫面描述，讓 AI 為你創造獨一無二的圖片。</p>
+    </header>
 
-  <div class="header">
-    <h1>AI 圖像生成助手</h1>
-    <p>輸入你想生成的畫面描述，讓 AI 為你創造獨一無二的圖片。</p>
-  </div>
+    <main class="card">
+      <div class="status-badge" id="statusBadge">
+        <span class="status-dot" id="statusDot"></span>
+        <span id="statusText">系統就緒 (Ready)</span>
+      </div>
 
-  <div class="card">
-    <div class="status-badge" id="statusBadge">
-      <span class="status-dot" id="statusDot"></span>
-      <span id="statusText">系統就緒 (Ready)</span>
-    </div>
+      <div class="form-group">
+        <label for="promptInput">輸入圖像提示詞 (Prompt)：</label>
+        <textarea
+          id="promptInput"
+          placeholder="例如：A cute red panda wearing a spacesuit, digital art, high quality..."
+        ></textarea>
+      </div>
 
-    <div class="form-group">
-      <label for="promptInput">輸入圖像提示詞 (Prompt)：</label>
-      <textarea 
-        id="promptInput" 
-        placeholder="例如：A cute red panda wearing a spacesuit, digital art, high quality..."
-      ></textarea>
-    </div>
+      <button type="button" class="btn-primary" id="generateBtn" onclick="generateImage()">
+        開始生成圖片
+      </button>
 
-    <button class="btn-primary" id="generateBtn" onclick="generateImage()">開始生成圖片</button>
-
-    <div class="result-area" id="resultArea">
-      <img id="generatedImg" src="" alt="生成的圖片">
-    </div>
+      <div class="result-area" id="resultArea">
+        <img id="generatedImg" src="" alt="生成的圖片" />
+      </div>
+    </main>
   </div>
 
   <script>
     async function generateImage() {
-      const promptText = document.getElementById('promptInput').value.trim();
-      const status = document.getElementById('statusBadge');
       const prompt = document.getElementById('promptInput').value.trim();
       const btn = document.getElementById('generateBtn');
-      const resultContainer = document.getElementById('resultContainer');
-      const generatedImage = document.getElementById('generatedImage');
       const statusText = document.getElementById('statusText');
       const statusDot = document.getElementById('statusDot');
       const statusBadge = document.getElementById('statusBadge');
       const resultArea = document.getElementById('resultArea');
       const generatedImg = document.getElementById('generatedImg');
 
-      if (!promptText) {
-        alert("請先輸入你想生成的圖片描述！");
       if (!prompt) {
         alert('請先輸入圖像提示詞！');
         return;
       }
 
-      // 切換為生成中狀態
       btn.disabled = true;
-      status.innerHTML = '<span class="dot" style="background:#f59f00;"></span> AI 繪圖運算中...';
-      resultContainer.style.display = 'none';
       btn.textContent = '圖片生成中...';
       statusText.textContent = '生成中 (Generating...)';
       statusBadge.style.backgroundColor = '#fef3c7';
       statusBadge.style.color = '#d97706';
       statusDot.style.backgroundColor = '#f59e0b';
+      resultArea.style.display = 'none';
 
       try {
-        // 使用 Hugging Face 開源生圖模型（例如 FLUX.1-schnell 或 Stable Diffusion）
-        // 透過公開的免費預覽圖 API 服務進行生成
-        const encodedPrompt = encodeURIComponent(promptText);
-        // TODO: 在此處替換為實際的後端 API 或 AI 圖像生成服務呼叫
-        // 以下為模擬 API 延遲與回傳範例圖片
-        await new Promise(resolve => setTimeout(resolve, 1500));
-
-        // 模擬生圖載入延遲，並載入高品質的線上生圖展示預覽
-        setTimeout(() => {
-          // 帶入隨機亂數確保每次生成的圖片與提示詞即時對應呈現
-          generatedImage.src = `https://image.pollinations.ai/prompt/${encodedPrompt}?width=512&height=512&nologo=true&seed=${Math.floor(Math.random() * 100000)}`;
-          
-          generatedImage.onload = () => {
-            status.innerHTML = '<span class="dot" style="background:#40c057;"></span> 生成完成';
-            resultContainer.style.display = 'block';
-            btn.disabled = false;
-          };
-        }, 1500);
-
-      } catch (err) {
-        console.error(err);
-        status.innerHTML = '<span class="dot" style="background:#fa5252;"></span> 生成失敗';
-        alert("圖片生成發生錯誤，請稍後再試。");
-        // 使用免費佔位圖服務模擬生圖結果
-        generatedImg.src = `https://picsum.photos/seed/${encodeURIComponent(prompt)}/512/512`;
+        const encodedPrompt = encodeURIComponent(prompt);
+        const seed = Math.floor(Math.random() * 100000);
+        generatedImg.src = `https://image.pollinations.ai/prompt/${encodedPrompt}?width=512&height=512&nologo=true&seed=${seed}`;
         resultArea.style.display = 'block';
       } catch (error) {
+        console.error(error);
         alert('生成失敗，請稍後再試。');
       } finally {
-        // 恢復就緒狀態
         btn.disabled = false;
         btn.textContent = '開始生成圖片';
         statusText.textContent = '系統就緒 (Ready)';
@@ -326,7 +215,5 @@
       }
     }
   </script>
-
 </body>
-</html>
 </html>
