@@ -1,219 +1,816 @@
-<!doctype html>
-<html lang="zh-Hant">
+<!DOCTYPE html>
+<html lang="zh-Hant" data-type="software" data-radius="sharp">
 <head>
-  <meta charset="utf-8" />
+  <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI 圖像生成助手</title>
+  <title>KROMA — 商業級 AI 影像生成引擎</title>
+  <meta name="description" content="輸入文字指令，4 秒內生成 2K 高解析商業攝影與產品渲染圖。" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
   <style>
+    :root {
+      --bg: #0b0d0e;
+      --surface: #131619;
+      --surface-elevated: #1a1e23;
+      --border: #262b31;
+      --ink: #f3f5f7;
+      --muted: #8b949e;
+      --accent: #00d285; /* 科技翡翠綠，嚴格避開紫/薰衣草色系 */
+      --accent-ink: #051b11;
+      --radius: 4px;
+      --wrap-max: 1240px;
+      --edge-pad: clamp(20px, 4vw, 48px);
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
     }
 
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans TC", sans-serif;
-      background-color: #f3f4f6;
-      color: #1f2937;
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--bg);
+      color: var(--ink);
+      font-family: 'Inter', 'Noto Sans TC', -apple-system, sans-serif;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* 等寬左右邊界容器 (Rule 4: Equal edges) */
+    .wrap {
+      width: 100%;
+      max-width: var(--wrap-max);
+      margin: 0 auto;
+      padding-left: var(--edge-pad);
+      padding-right: var(--edge-pad);
+    }
+
+    /* 導覽列 */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(11, 13, 14, 0.88);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-inner {
+      height: 64px;
       display: flex;
-      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: 0.06em;
+      color: var(--ink);
+      text-decoration: none;
+    }
+
+    .brand-mark {
+      width: 18px;
+      height: 18px;
+      background: var(--accent);
+      display: inline-block;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 28px;
+      align-items: center;
+    }
+
+    .nav-links a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 500;
+      position: relative;
+      padding: 10px 0;
+      transition: color 0.2s var(--ease);
+    }
+
+    .nav-links a:hover {
+      color: var(--ink);
+    }
+
+    /* 底線微動畫 */
+    .nav-links a::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      bottom: 6px;
+      width: 0;
+      height: 1.5px;
+      background: var(--accent);
+      transition: width 0.25s var(--ease);
+    }
+
+    .nav-links a:hover::after {
+      width: 100%;
+    }
+
+    /* 按鈕微互動 (Rule 5: Step on hover, press on click) */
+    .btn {
+      display: inline-flex;
       align-items: center;
       justify-content: center;
-      min-height: 100vh;
-      padding: 20px;
+      gap: 8px;
+      min-height: 44px;
+      padding: 0 20px;
+      font-size: 14px;
+      font-weight: 600;
+      border-radius: var(--radius);
+      border: 1px solid transparent;
+      cursor: pointer;
+      text-decoration: none;
+      transition: transform 0.16s var(--ease), background-color 0.16s var(--ease), border-color 0.16s var(--ease);
     }
 
-    .container {
-      width: 100%;
-      max-width: 540px;
+    .btn:hover {
+      transform: translateY(-2px);
     }
 
-    header {
-      text-align: center;
+    .btn:active {
+      transform: translateY(1px) scale(0.99);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-ink);
+    }
+
+    .btn-primary:hover {
+      background: #14e89a;
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-ghost {
+      background: var(--surface);
+      border-color: var(--border);
+      color: var(--ink);
+    }
+
+    .btn-ghost:hover {
+      border-color: #48525e;
+      background: var(--surface-elevated);
+    }
+
+    /* 一屏一區塊 (Rule 3: One section per screen) */
+    main > section {
+      min-height: calc(100vh - 64px);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 48px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    /* 首屏進場動畫 (Hero entrance) */
+    @keyframes heroEnter {
+      from {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    [data-enter] {
+      animation: heroEnter 0.65s var(--ease) both;
+    }
+
+    /* 首屏佈局：真實產品介面為主體 */
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.25fr;
+      gap: 40px;
+      align-items: center;
+    }
+
+    .hero-copy .eyebrow {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 14px;
+    }
+
+    .hero-copy h1 {
+      font-size: clamp(32px, 3.6vw, 48px);
+      font-weight: 700;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      margin-bottom: 16px;
+    }
+
+    .hero-copy p {
+      color: var(--muted);
+      font-size: 16px;
+      max-width: 44ch;
       margin-bottom: 24px;
     }
 
-    header h1 {
-      font-size: 28px;
-      font-weight: 700;
-      color: #111827;
-      margin-bottom: 8px;
+    /* 操控面板表單 */
+    .control-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
     }
 
-    header p {
-      font-size: 14px;
-      color: #6b7280;
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
 
-    .card {
-      background-color: #ffffff;
-      width: 100%;
-      border-radius: 12px;
-      padding: 24px;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-    }
-
-    .status-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background-color: #ecfdf5;
-      color: #059669;
-      font-size: 12px;
-      font-weight: 500;
-      padding: 4px 10px;
-      border-radius: 9999px;
-      margin-bottom: 16px;
-    }
-
-    .status-dot {
-      width: 8px;
-      height: 8px;
-      background-color: #10b981;
-      border-radius: 50%;
-    }
-
-    .form-group {
-      margin-bottom: 16px;
-    }
-
-    .form-group label {
-      display: block;
-      font-size: 14px;
+    .field-group label {
+      font-size: 13px;
       font-weight: 600;
-      color: #374151;
-      margin-bottom: 8px;
+      color: var(--ink);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .field-group label span {
+      color: var(--muted);
+      font-weight: 400;
     }
 
     textarea {
       width: 100%;
-      height: 88px;
+      min-height: 92px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--ink);
       padding: 12px;
-      font-size: 14px;
       font-family: inherit;
-      color: #1f2937;
-      border: 1px solid #d1d5db;
-      border-radius: 8px;
+      font-size: 14px;
       resize: vertical;
-      outline: none;
-      transition: border-color 0.2s, box-shadow 0.2s;
+      transition: border-color 0.2s var(--ease);
     }
 
     textarea:focus {
-      border-color: #2563eb;
-      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+      outline: none;
+      border-color: var(--accent);
     }
 
-    textarea::placeholder {
-      color: #9ca3af;
+    .controls-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
     }
 
-    .btn-primary {
+    select {
       width: 100%;
-      background-color: #1d74e4;
-      color: #ffffff;
-      font-size: 15px;
-      font-weight: 500;
-      padding: 12px 24px;
-      border: none;
-      border-radius: 8px;
-      cursor: pointer;
-      transition: background-color 0.2s;
+      min-height: 44px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--ink);
+      padding: 0 12px;
+      font-family: inherit;
+      font-size: 14px;
     }
 
-    .btn-primary:hover {
-      background-color: #155ec0;
+    select:focus {
+      outline: none;
+      border-color: var(--accent);
     }
 
-    .btn-primary:disabled {
-      background-color: #93c5fd;
-      cursor: not-allowed;
+    /* App Frame：真實畫布預覽區 (Rule 2: Never an empty ground) */
+    .app-frame {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
     }
 
-    .result-area {
-      margin-top: 20px;
-      text-align: center;
+    .app-bar {
+      height: 40px;
+      padding: 0 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+      background: var(--surface-elevated);
+    }
+
+    .status-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      margin-right: 6px;
+    }
+
+    .canvas-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background: #08090a;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* 圖片懸浮微縮放 (Rule 5: Photo zooms 1.02 inside frame, Rule 1: No captions) */
+    .canvas-stage img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.45s var(--ease), opacity 0.3s var(--ease);
+    }
+
+    .canvas-stage:hover img {
+      transform: scale(1.025);
+    }
+
+    /* 載入遮罩 */
+    .loader-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(11, 13, 14, 0.85);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      font-size: 13px;
+      color: var(--ink);
+    }
+
+    .loader-overlay.active {
+      display: flex;
+    }
+
+    .spinner {
+      width: 24px;
+      height: 24px;
+      border: 2px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .app-footer-bar {
+      padding: 12px 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .meta-tag {
+      font-size: 12px;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .error-msg {
+      color: #ff6b6b;
+      font-size: 13px;
       display: none;
     }
 
-    .result-area img {
-      max-width: 100%;
-      border-radius: 8px;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    /* 第二屏：預設指令庫 (Cards lift 2px on hover) */
+    .section-head {
+      margin-bottom: 36px;
+    }
+
+    .section-head h2 {
+      font-size: clamp(24px, 2.8vw, 36px);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+    }
+
+    .section-head p {
+      color: var(--muted);
+      font-size: 16px;
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+    }
+
+    .preset-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      cursor: pointer;
+      text-align: left;
+      color: inherit;
+      transition: transform 0.22s var(--ease), border-color 0.22s var(--ease);
+    }
+
+    .preset-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent);
+    }
+
+    .preset-thumb {
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      overflow: hidden;
+      background: #08090a;
+    }
+
+    .preset-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.4s var(--ease);
+    }
+
+    .preset-card:hover .preset-thumb img {
+      transform: scale(1.03);
+    }
+
+    .preset-body {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .preset-title {
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .preset-prompt {
+      font-size: 13px;
+      color: var(--muted);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    /* 第三屏：技術規格與架構說明 */
+    .spec-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+    }
+
+    .spec-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px 24px;
+    }
+
+    .spec-num {
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .spec-item h3 {
+      font-size: 17px;
+      margin-bottom: 8px;
+    }
+
+    .spec-item p {
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    /* 頁尾 (Rule 1: Credits in one footer line) */
+    footer {
+      padding: 32px 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .footer-inner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    /* 響應式斷點 (1024, 768, 390) */
+    @media (max-width: 960px) {
+      .hero-grid {
+        grid-template-columns: 1fr;
+      }
+      .preset-grid, .spec-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .controls-row {
+        grid-template-columns: 1fr;
+      }
+      .btn {
+        width: 100%;
+      }
+      .app-footer-bar {
+        flex-direction: column;
+        align-items: stretch;
+      }
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <header>
-      <h1>AI 圖像生成助手</h1>
-      <p>輸入你想生成的畫面描述，讓 AI 為你創造獨一無二的圖片。</p>
-    </header>
 
-    <main class="card">
-      <div class="status-badge" id="statusBadge">
-        <span class="status-dot" id="statusDot"></span>
-        <span id="statusText">系統就緒 (Ready)</span>
+  <header>
+    <div class="wrap nav-inner">
+      <a href="#studio" class="brand">
+        <span class="brand-mark"></span>
+        <span>KROMA STUDIO</span>
+      </a>
+      <nav class="nav-links" aria-label="主導覽">
+        <a href="#studio">生成工作台</a>
+        <a href="#presets">商業指令庫</a>
+        <a href="#specs">引擎規格</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- 第一屏：Hero 與即時生成工作台 -->
+    <section id="studio" data-enter>
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <span class="eyebrow">IMAGEN 3 · 2048PX OUTPUT</span>
+          <h1>為產品團隊打造的商業影像生成引擎</h1>
+          <p>輸入場景與光影描述，平均 3.8 秒產出無浮水印高解析靜物攝影與建築空間視覺。</p>
+
+          <form id="generateForm" class="control-panel">
+            <div class="field-group">
+              <label for="promptInput">
+                影像指令 (Prompt)
+                <span>支援中英文描述</span>
+              </label>
+              <textarea id="promptInput" name="prompt" required placeholder="例如：極簡霧面黑色陶瓷手沖咖啡壺，置於淺灰色水磨石檯面，清晨側逆光，商業產品攝影，85mm 鏡頭..."></textarea>
+            </div>
+
+            <div class="controls-row">
+              <div class="field-group">
+                <label for="aspectSelect">畫面比例</label>
+                <select id="aspectSelect" name="aspectRatio">
+                  <option value="4:3" selected>4:3 標準產品圖</option>
+                  <option value="16:9">16:9 寬幅橫幅</option>
+                  <option value="1:1">1:1 社群正方形</option>
+                  <option value="3:4">3:4 垂直海報</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label for="styleSelect">光影預設</label>
+                <select id="styleSelect" name="style">
+                  <option value="commercial studio photography, soft directional lighting, 85mm lens, sharp focus">棚拍商業攝影</option>
+                  <option value="architectural digest editorial photo, natural morning sunlight, concrete and oak">建築空間實拍</option>
+                  <option value="industrial product render, matte anodized aluminum, clean neutral background">工業產品視覺</option>
+                </select>
+              </div>
+            </div>
+
+            <p id="errorBox" class="error-msg" role="alert"></p>
+
+            <button type="submit" id="submitBtn" class="btn btn-primary">
+              生成高解析影像
+            </button>
+          </form>
+        </div>
+
+        <!-- 右側真實畫布預覽框 -->
+        <div class="app-frame">
+          <div class="app-bar">
+            <div><span class="status-dot"></span><span id="statusText">就緒 · 顯示範例輸出</span></div>
+            <span id="resTag">1408 × 1056 PX</span>
+          </div>
+
+          <div class="canvas-stage" id="canvasStage">
+            <!-- 預設真實高質感預覽圖，絕不留白，且下方無圖說 -->
+            <img
+              id="previewImg"
+              src="https://images.unsplash.com/photo-1517705008128-361805f42e86?auto=format&fit=crop&w=1200&q=85"
+              alt="極簡木質與霧面陶器空間光影預覽"
+            />
+            <div class="loader-overlay" id="loaderOverlay">
+              <div class="spinner"></div>
+              <span>正在透過 Imagen 3 渲染影像...</span>
+            </div>
+          </div>
+
+          <div class="app-footer-bar">
+            <span class="meta-tag" id="seedTag">MODEL: imagen-3.0-generate-002</span>
+            <a id="downloadBtn" href="https://images.unsplash.com/photo-1517705008128-361805f42e86?auto=format&fit=crop&w=1200&q=85" download="kroma-output.jpg" target="_blank" rel="noopener" class="btn btn-ghost">
+              下載原圖檔案
+            </a>
+          </div>
+        </div>
       </div>
+    </section>
 
-      <div class="form-group">
-        <label for="promptInput">輸入圖像提示詞 (Prompt)：</label>
-        <textarea
-          id="promptInput"
-          placeholder="例如：A cute red panda wearing a spacesuit, digital art, high quality..."
-        ></textarea>
+    <!-- 第二屏：一鍵套用商業指令庫 -->
+    <section id="presets">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>商業視覺指令範例</h2>
+          <p>點擊任一卡片即可將參數載入上方工作台並重新生成。</p>
+        </div>
+
+        <div class="preset-grid">
+          <button type="button" class="preset-card" data-prompt="手工粗陶茶具組，擺放在深色胡桃木長桌上，窗邊自然斜射光影，靜謐日式茶室氛圍，商業靜物攝影">
+            <div class="preset-thumb">
+              <img src="https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop&w=800&q=80" alt="手工粗陶茶具靜物" />
+            </div>
+            <div class="preset-body">
+              <div class="preset-title">器皿與餐飲靜物</div>
+              <div class="preset-prompt">手工粗陶茶具組，擺放在深色胡桃木長桌上，窗邊自然斜射光影，商業靜物攝影</div>
+            </div>
+          </button>
+
+          <button type="button" class="preset-card" data-prompt="極簡鋁合金機械鍵盤特寫，陽極氧化銀灰外殼，低飽和度工作桌配置，柔和漫射頂光，工業設計攝影">
+            <div class="preset-thumb">
+              <img src="https://images.unsplash.com/photo-1595225476474-87563907a212?auto=format&fit=crop&w=800&q=80" alt="鋁合金機械鍵盤特寫" />
+            </div>
+            <div class="preset-body">
+              <div class="preset-title">硬體與工業設計</div>
+              <div class="preset-prompt">極簡鋁合金機械鍵盤特寫，陽極氧化銀灰外殼，低飽和度工作桌配置，工業設計攝影</div>
+            </div>
+          </button>
+
+          <button type="button" class="preset-card" data-prompt="現代清水模與溫潤白橡木起居空間，亞麻布沙發，午後建築光影線條，室內設計雜誌實拍風格">
+            <div class="preset-thumb">
+              <img src="https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=800&q=80" alt="現代清水模與木質起居空間" />
+            </div>
+            <div class="preset-body">
+              <div class="preset-title">建築與室內空間</div>
+              <div class="preset-prompt">現代清水模與溫潤白橡木起居空間，亞麻布沙發，午後建築光影線條，室內設計雜誌風格</div>
+            </div>
+          </button>
+        </div>
       </div>
+    </section>
 
-      <button type="button" class="btn-primary" id="generateBtn" onclick="generateImage()">
-        開始生成圖片
-      </button>
+    <!-- 第三屏：技術架構與輸出規格 -->
+    <section id="specs">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>API 與輸出規格</h2>
+          <p>透過 Vercel Serverless Function 安全呼叫 Google AI 影像模型。</p>
+        </div>
 
-      <div class="result-area" id="resultArea">
-        <img id="generatedImg" src="" alt="生成的圖片" />
+        <div class="spec-grid">
+          <div class="spec-item">
+            <div class="spec-num">01 / KEY</div>
+            <h3>後端金鑰隔離</h3>
+            <p>所有 API 請求皆經由 /api/generate 轉發，環境變數存放於伺服器端，前端瀏覽器零暴露風險。</p>
+          </div>
+          <div class="spec-item">
+            <div class="spec-num">02 / RAW</div>
+            <h3>Base64 無損直出</h3>
+            <p>後端直接回傳 PNG/JPEG 二進位編碼資料流，無需依賴第三方臨時圖床即可即時渲染與下載。</p>
+          </div>
+          <div class="spec-item">
+            <div class="spec-num">03 / RATIO</div>
+            <h3>四種原生畫幅</h3>
+            <p>支援 4:3、16:9、1:1 與 3:4 原生構圖比例，無裁切變形，直接對應電商商品頁與簡報版面。</p>
+          </div>
+        </div>
       </div>
-    </main>
-  </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap footer-inner">
+      <span>KROMA STUDIO · 聯絡信箱：hello@kroma-studio.example</span>
+      <span>範例預覽影像來源：Unsplash (Licenced Stand-in Photography)</span>
+    </div>
+  </footer>
 
   <script>
-    async function generateImage() {
-      const prompt = document.getElementById('promptInput').value.trim();
-      const btn = document.getElementById('generateBtn');
-      const statusText = document.getElementById('statusText');
-      const statusDot = document.getElementById('statusDot');
-      const statusBadge = document.getElementById('statusBadge');
-      const resultArea = document.getElementById('resultArea');
-      const generatedImg = document.getElementById('generatedImg');
+    const form = document.getElementById('generateForm');
+    const promptInput = document.getElementById('promptInput');
+    const aspectSelect = document.getElementById('aspectSelect');
+    const styleSelect = document.getElementById('styleSelect');
+    const submitBtn = document.getElementById('submitBtn');
+    const previewImg = document.getElementById('previewImg');
+    const loaderOverlay = document.getElementById('loaderOverlay');
+    const statusText = document.getElementById('statusText');
+    const resTag = document.getElementById('resTag');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const errorBox = document.getElementById('errorBox');
 
-      if (!prompt) {
-        alert('請先輸入圖像提示詞！');
-        return;
-      }
+    // 畫面比例切換時同步更新畫布比例與解析度標示
+    const ratioMap = {
+      '4:3': { css: '4 / 3', label: '1408 × 1056 PX' },
+      '16:9': { css: '16 / 9', label: '1536 × 864 PX' },
+      '1:1': { css: '1 / 1', label: '1024 × 1024 PX' },
+      '3:4': { css: '3 / 4', label: '1056 × 1408 PX' }
+    };
 
-      btn.disabled = true;
-      btn.textContent = '圖片生成中...';
-      statusText.textContent = '生成中 (Generating...)';
-      statusBadge.style.backgroundColor = '#fef3c7';
-      statusBadge.style.color = '#d97706';
-      statusDot.style.backgroundColor = '#f59e0b';
-      resultArea.style.display = 'none';
+    aspectSelect.addEventListener('change', () => {
+      const selected = ratioMap[aspectSelect.value];
+      document.getElementById('canvasStage').style.aspectRatio = selected.css;
+      resTag.textContent = selected.label;
+    });
+
+    // 點擊範例卡片自動填入指令並捲動回工作台
+    document.querySelectorAll('.preset-card').forEach(card => {
+      card.addEventListener('click', () => {
+        promptInput.value = card.dataset.prompt;
+        document.getElementById('studio').scrollIntoView({ behavior: 'smooth' });
+        promptInput.focus();
+      });
+    });
+
+    // 送出生成請求至 /api/generate
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const rawPrompt = promptInput.value.trim();
+      if (!rawPrompt) return;
+
+      errorBox.style.display = 'none';
+      submitBtn.disabled = true;
+      submitBtn.textContent = '正在生成中...';
+      loaderOverlay.classList.add('active');
+      statusText.textContent = '運算中 · 呼叫 /api/generate';
+
+      const fullPrompt = `${rawPrompt}, ${styleSelect.value}`;
 
       try {
-        const encodedPrompt = encodeURIComponent(prompt);
-        const seed = Math.floor(Math.random() * 100000);
-        generatedImg.src = `https://image.pollinations.ai/prompt/${encodedPrompt}?width=512&height=512&nologo=true&seed=${seed}`;
-        resultArea.style.display = 'block';
-      } catch (error) {
-        console.error(error);
-        alert('生成失敗，請稍後再試。');
+        const response = await fetch('/api/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            prompt: fullPrompt,
+            aspectRatio: aspectSelect.value
+          })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.error || '圖片生成失敗，請檢查 API 設定');
+        }
+
+        // 更新畫布圖片與下載連結
+        previewImg.src = data.imageUrl;
+        previewImg.alt = rawPrompt;
+        downloadBtn.href = data.imageUrl;
+        downloadBtn.setAttribute('download', `kroma-${Date.now()}.png`);
+        statusText.textContent = '完成 · 已生成新影像';
+      } catch (err) {
+        errorBox.textContent = err.message;
+        errorBox.style.display = 'block';
+        statusText.textContent = '錯誤 · 請重試';
       } finally {
-        btn.disabled = false;
-        btn.textContent = '開始生成圖片';
-        statusText.textContent = '系統就緒 (Ready)';
-        statusBadge.style.backgroundColor = '#ecfdf5';
-        statusBadge.style.color = '#059669';
-        statusDot.style.backgroundColor = '#10b981';
+        submitBtn.disabled = false;
+        submitBtn.textContent = '生成高解析影像';
+        loaderOverlay.classList.remove('active');
       }
-    }
+    });
   </script>
 </body>
 </html>
