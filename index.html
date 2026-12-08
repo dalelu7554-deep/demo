@@ -3,43 +3,28 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI 圖像生成助手（莫蘭迪質感版｜語音輸入 × 評分互動 × 語音播報）</title>
+  <title>AI 圖像生成助手（免 API Key 版｜語音輸入 × 評分互動 × 語音播報）</title>
   <style>
     :root {
-      --bg-page: #eae4dc;
-      --bg-page-top: #f4f0ea;
-      --bg-card: #fbf9f6;
-      --bg-soft: #f2ede6;
-      --bg-input: #ffffff;
-      --text-main: #3e3a36;
-      --text-heading: #2f2b28;
-      --text-muted: #7c746c;
-      --accent-slate: #6c7f8e;
-      --accent-slate-hover: #5b6d7b;
-      --accent-slate-bg: #e8eef2;
-      --accent-slate-border: #cad6de;
-      --accent-sage: #677e70;
-      --accent-sage-bg: #e7efe9;
-      --accent-sage-border: #c8d8cd;
-      --accent-clay: #99716b;
-      --accent-clay-bg: #f4eae8;
-      --accent-clay-border: #e1cbc7;
-      --accent-ochre: #9a7b4f;
-      --accent-ochre-bg: #f5eedf;
-      --accent-ochre-border: #decba6;
-      --accent-rose-danger: #a85e5e;
-      --accent-rose-bg: #f6e7e7;
-      --accent-rose-border: #e3c2c2;
-      --border-light: #dfd7cd;
-      --border-input: #d2c9be;
+      --bg-page: #f0f6fc;
+      --bg-card: #ffffff;
+      --bg-soft: #eef4fa;
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --accent-sky: #0284c7;
+      --accent-sky-bg: #e0f2fe;
+      --accent-blue: #2563eb;
+      --accent-teal: #0e7490;
+      --accent-teal-bg: #ecfeff;
+      --border-light: #dbe6f2;
     }
 
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
-      background: linear-gradient(180deg, var(--bg-page-top) 0%, var(--bg-page) 100%);
+      background: linear-gradient(180deg, #eef6ff 0%, var(--bg-page) 100%);
       color: var(--text-main);
       margin: 0;
-      padding: 24px 20px;
+      padding: 20px;
       display: flex;
       justify-content: center;
       align-items: center;
@@ -53,28 +38,27 @@
 
     header {
       text-align: center;
-      margin-bottom: 22px;
+      margin-bottom: 20px;
     }
 
     header h1 {
       font-size: 1.75rem;
       margin: 0 0 6px 0;
-      color: var(--text-heading);
-      letter-spacing: 0.03em;
+      color: #0f172a;
     }
 
     header p {
       margin: 0;
       color: var(--text-muted);
-      font-size: 0.94rem;
+      font-size: 0.95rem;
     }
 
     .card {
       background: var(--bg-card);
       border: 1px solid var(--border-light);
-      border-radius: 18px;
-      padding: 24px;
-      box-shadow: 0 12px 32px rgba(62, 58, 54, 0.07);
+      border-radius: 16px;
+      padding: 22px;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.06);
     }
 
     .top-bar {
@@ -83,7 +67,7 @@
       align-items: center;
       gap: 10px;
       flex-wrap: wrap;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
     }
 
     .status-indicator {
@@ -91,9 +75,8 @@
       align-items: center;
       gap: 8px;
       font-size: 0.85rem;
-      color: var(--text-main);
+      color: #334155;
       background: var(--bg-soft);
-      border: 1px solid var(--border-light);
       padding: 6px 12px;
       border-radius: 999px;
     }
@@ -102,16 +85,16 @@
       width: 8px;
       height: 8px;
       border-radius: 50%;
-      background: #7b9683;
+      background: #22c55e;
     }
 
     .free-badge {
       font-size: 0.78rem;
       font-weight: 600;
-      color: var(--accent-sage);
-      background: var(--accent-sage-bg);
-      border: 1px solid var(--accent-sage-border);
-      padding: 4px 11px;
+      color: #0369a1;
+      background: #e0f2fe;
+      border: 1px solid #bae6fd;
+      padding: 4px 10px;
       border-radius: 999px;
     }
 
@@ -132,11 +115,11 @@
     }
 
     .voice-btn {
-      background: var(--accent-sage-bg);
-      color: var(--accent-sage);
-      border: 1px solid var(--accent-sage-border);
-      border-radius: 9px;
-      padding: 6px 12px;
+      background: var(--accent-sky-bg);
+      color: var(--accent-sky);
+      border: 1px solid #bae6fd;
+      border-radius: 8px;
+      padding: 6px 11px;
       font-size: 0.85rem;
       font-weight: 600;
       cursor: pointer;
@@ -144,7 +127,7 @@
     }
 
     .voice-btn:hover:not(:disabled) {
-      filter: brightness(0.96);
+      filter: brightness(0.97);
     }
 
     .voice-btn:disabled {
@@ -153,9 +136,9 @@
     }
 
     .voice-btn.recording {
-      background: var(--accent-rose-bg);
-      color: var(--accent-rose-danger);
-      border-color: var(--accent-rose-border);
+      background: #fee2e2;
+      color: #dc2626;
+      border-color: #fecaca;
     }
 
     .toggle-label {
@@ -168,38 +151,28 @@
       user-select: none;
     }
 
-    .toggle-label input[type="checkbox"] {
-      accent-color: var(--accent-slate);
-    }
-
     textarea {
       width: 100%;
       box-sizing: border-box;
-      background: var(--bg-input);
-      border: 1px solid var(--border-input);
-      border-radius: 12px;
-      padding: 12px 14px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 11px 13px;
       font-size: 0.95rem;
-      line-height: 1.55;
+      line-height: 1.5;
       resize: vertical;
       color: var(--text-main);
-    }
-
-    textarea::placeholder,
-    .feedback-note::placeholder {
-      color: #a39b92;
     }
 
     textarea:focus,
     .feedback-note:focus {
       outline: none;
-      border-color: var(--accent-slate);
-      box-shadow: 0 0 0 3px rgba(108, 127, 142, 0.16);
+      border-color: var(--accent-sky);
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.14);
     }
 
     .voice-status {
       font-size: 0.82rem;
-      color: var(--accent-clay);
+      color: var(--accent-sky);
       margin: 6px 0 0 0;
       display: none;
     }
@@ -207,24 +180,23 @@
     .action-btn {
       width: 100%;
       margin-top: 14px;
-      background: var(--accent-slate);
-      color: #fbf9f6;
+      background: var(--accent-blue);
+      color: #fff;
       border: none;
-      border-radius: 12px;
+      border-radius: 10px;
       padding: 12px;
       font-size: 1rem;
       font-weight: 600;
-      letter-spacing: 0.04em;
       cursor: pointer;
-      transition: background 0.15s ease, transform 0.1s ease;
+      transition: background 0.15s ease;
     }
 
     .action-btn:hover:not(:disabled) {
-      background: var(--accent-slate-hover);
+      background: #1d4ed8;
     }
 
     .action-btn:disabled {
-      background: #b7b0a7;
+      background: #94a3b8;
       cursor: not-allowed;
     }
 
@@ -237,21 +209,19 @@
     .result-container img {
       width: 100%;
       max-width: 100%;
-      border-radius: 12px;
-      border: 1px solid var(--border-light);
-      box-shadow: 0 8px 20px rgba(62, 58, 54, 0.08);
+      border-radius: 10px;
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.1);
     }
 
     .caption-box {
       margin-top: 12px;
-      padding: 12px 14px;
+      padding: 10px 14px;
       background: var(--bg-soft);
-      border: 1px solid var(--border-light);
-      border-radius: 12px;
+      border-radius: 10px;
       font-size: 0.9rem;
-      color: var(--text-main);
+      color: #1e293b;
       text-align: left;
-      line-height: 1.55;
+      line-height: 1.5;
     }
 
     /* 圖片操作與語音播報控制列 */
@@ -265,35 +235,29 @@
     }
 
     .speak-btn {
-      background: var(--accent-clay-bg);
-      color: var(--accent-clay);
-      border: 1px solid var(--accent-clay-border);
-      border-radius: 9px;
+      background: var(--accent-teal-bg);
+      color: var(--accent-teal);
+      border: 1px solid #a5f3fc;
+      border-radius: 8px;
       padding: 8px 14px;
       font-size: 0.9rem;
       font-weight: 600;
       cursor: pointer;
-      transition: filter 0.15s ease;
-    }
-
-    .speak-btn:hover {
-      filter: brightness(0.96);
     }
 
     .download-btn {
-      background: var(--accent-slate-bg);
-      color: var(--accent-slate);
-      border: 1px solid var(--accent-slate-border);
-      border-radius: 9px;
+      background: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
       padding: 8px 14px;
       font-size: 0.9rem;
       font-weight: 600;
       cursor: pointer;
-      transition: filter 0.15s ease;
     }
 
     .download-btn:hover {
-      filter: brightness(0.96);
+      background: #dbeafe;
     }
 
     /* Skill 2: 評分互動區塊 */
@@ -301,7 +265,7 @@
       display: none;
       margin-top: 18px;
       padding-top: 16px;
-      border-top: 1px solid var(--border-light);
+      border-top: 1px solid #e2e8f0;
       text-align: left;
     }
 
@@ -313,24 +277,18 @@
     }
 
     .star-btn {
-      padding: 6px 12px;
-      border: 1px solid var(--border-input);
-      background: var(--bg-input);
-      color: var(--text-main);
-      border-radius: 9px;
+      padding: 6px 11px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      border-radius: 8px;
       cursor: pointer;
       font-size: 0.85rem;
-      transition: all 0.15s ease;
-    }
-
-    .star-btn:hover {
-      background: var(--bg-soft);
     }
 
     .star-btn.active {
-      background: var(--accent-ochre-bg);
-      border-color: var(--accent-ochre-border);
-      color: var(--accent-ochre);
+      background: #fef3c7;
+      border-color: #f59e0b;
+      color: #b45309;
       font-weight: 700;
     }
 
@@ -342,30 +300,28 @@
     }
 
     .tag-btn {
-      padding: 5px 11px;
-      border: 1px solid var(--border-light);
-      background: var(--bg-soft);
+      padding: 5px 10px;
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
       border-radius: 999px;
       cursor: pointer;
       font-size: 0.8rem;
-      color: var(--text-main);
-      transition: all 0.15s ease;
+      color: #334155;
     }
 
     .tag-btn.selected {
-      background: var(--accent-slate-bg);
-      border-color: var(--accent-slate-border);
-      color: var(--accent-slate);
+      background: #dbeafe;
+      border-color: #60a5fa;
+      color: #1d4ed8;
       font-weight: 600;
     }
 
     .feedback-note {
       width: 100%;
       box-sizing: border-box;
-      padding: 9px 12px;
-      background: var(--bg-input);
-      border: 1px solid var(--border-input);
-      border-radius: 9px;
+      padding: 8px 11px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
       font-size: 0.85rem;
       margin-bottom: 10px;
       color: var(--text-main);
@@ -381,24 +337,20 @@
 
     .apply-btn {
       background: var(--bg-soft);
-      color: var(--text-main);
-      border: 1px solid var(--border-input);
-      border-radius: 9px;
-      padding: 6px 12px;
+      color: #1e293b;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 6px 11px;
       font-size: 0.82rem;
       font-weight: 500;
       cursor: pointer;
-    }
-
-    .apply-btn:hover {
-      background: #e9e2d8;
     }
 
     /* 暫存評分紀錄區塊 */
     .history-box {
       margin-top: 22px;
       padding-top: 16px;
-      border-top: 1px solid var(--border-light);
+      border-top: 1px solid #e2e8f0;
       text-align: left;
     }
 
@@ -414,23 +366,23 @@
       font-weight: 600;
       font-size: 0.92rem;
       margin: 0;
-      color: var(--text-heading);
+      color: #0f172a;
     }
 
     .clear-history-btn {
       background: transparent;
-      color: var(--text-muted);
-      border: 1px solid var(--border-input);
-      border-radius: 7px;
+      color: #64748b;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
       padding: 4px 9px;
       font-size: 0.78rem;
       cursor: pointer;
     }
 
     .clear-history-btn:hover {
-      color: var(--accent-rose-danger);
-      border-color: var(--accent-rose-border);
-      background: var(--accent-rose-bg);
+      color: #dc2626;
+      border-color: #fca5a5;
+      background: #fef2f2;
     }
 
     .history-list {
@@ -444,8 +396,8 @@
     .history-empty {
       font-size: 0.84rem;
       color: var(--text-muted);
-      background: var(--bg-soft);
-      border: 1px dashed var(--border-input);
+      background: #f8fafc;
+      border: 1px dashed #cbd5e1;
       border-radius: 10px;
       padding: 12px;
       text-align: center;
@@ -453,7 +405,7 @@
     }
 
     .history-item {
-      background: var(--bg-soft);
+      background: #f8fafc;
       border: 1px solid var(--border-light);
       border-radius: 10px;
       padding: 10px 12px;
@@ -471,9 +423,8 @@
 
     .history-score {
       font-weight: 700;
-      color: var(--accent-ochre);
-      background: var(--accent-ochre-bg);
-      border: 1px solid var(--accent-ochre-border);
+      color: #b45309;
+      background: #fef3c7;
       padding: 2px 8px;
       border-radius: 999px;
       font-size: 0.78rem;
@@ -485,14 +436,14 @@
     }
 
     .history-prompt {
-      color: var(--text-heading);
+      color: #1e293b;
       font-weight: 600;
       margin: 4px 0;
       word-break: break-word;
     }
 
     .history-meta {
-      color: var(--text-muted);
+      color: #475569;
       font-size: 0.8rem;
       margin: 2px 0 6px 0;
       word-break: break-word;
@@ -505,140 +456,14 @@
     }
 
     .history-load-btn {
-      background: var(--bg-input);
-      color: var(--accent-slate);
-      border: 1px solid var(--accent-slate-border);
-      border-radius: 7px;
-      padding: 3px 10px;
+      background: #fff;
+      color: #0284c7;
+      border: 1px solid #bae6fd;
+      border-radius: 6px;
+      padding: 3px 9px;
       font-size: 0.76rem;
       font-weight: 600;
       cursor: pointer;
-    }
-
-    .history-load-btn:hover {
-      background: var(--accent-slate-bg);
-    }
-
-    /* 風格選擇列 */
-    .style-section {
-      margin-top: 12px;
-      text-align: left;
-    }
-
-    .style-label {
-      display: block;
-      font-size: 0.82rem;
-      font-weight: 600;
-      color: var(--text-muted);
-      margin-bottom: 7px;
-    }
-
-    .style-pills {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-
-    .style-pill {
-      padding: 5px 11px;
-      border: 1px solid var(--border-light);
-      background: var(--bg-soft);
-      color: var(--text-main);
-      border-radius: 999px;
-      font-size: 0.8rem;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-
-    .style-pill:hover {
-      border-color: var(--accent-slate-border);
-    }
-
-    .style-pill.active {
-      background: var(--accent-slate);
-      border-color: var(--accent-slate);
-      color: #fbf9f6;
-      font-weight: 600;
-    }
-
-    /* AI 生成載入提示 */
-    .loading-box {
-      display: none;
-      margin-top: 18px;
-      padding: 28px 18px;
-      background: var(--bg-soft);
-      border: 1px dashed var(--border-input);
-      border-radius: 14px;
-      text-align: center;
-      color: var(--text-muted);
-    }
-
-    .loading-spinner {
-      width: 30px;
-      height: 30px;
-      margin: 0 auto 10px auto;
-      border: 3px solid var(--border-light);
-      border-top-color: var(--accent-slate);
-      border-radius: 50%;
-      animation: spin 0.9s linear infinite;
-    }
-
-    @keyframes spin {
-      to {
-        transform: rotate(360deg);
-      }
-    }
-
-    .loading-box p {
-      margin: 0;
-      font-size: 0.88rem;
-      line-height: 1.5;
-    }
-
-    .result-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-bottom: 10px;
-    }
-
-    .source-badge {
-      font-size: 0.76rem;
-      font-weight: 600;
-      padding: 3px 10px;
-      border-radius: 999px;
-      border: 1px solid var(--accent-sage-border);
-      background: var(--accent-sage-bg);
-      color: var(--accent-sage);
-    }
-
-    .source-badge.fallback {
-      border-color: var(--accent-ochre-border);
-      background: var(--accent-ochre-bg);
-      color: var(--accent-ochre);
-    }
-
-    .retry-btn {
-      background: var(--bg-soft);
-      color: var(--text-main);
-      border: 1px solid var(--border-input);
-      border-radius: 9px;
-      padding: 8px 13px;
-      font-size: 0.88rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: background 0.15s ease;
-    }
-
-    .retry-btn:hover:not(:disabled) {
-      background: #e9e2d8;
-    }
-
-    .retry-btn:disabled {
-      opacity: 0.55;
-      cursor: not-allowed;
     }
   </style>
 </head>
@@ -646,7 +471,7 @@
   <div class="container">
     <header>
       <h1>AI 圖像生成助手</h1>
-      <p>說出或輸入想要的畫面 → 真實 AI 生成圖片 → 自動描述與語音播報</p>
+      <p>說出或輸入想要的畫面 → 本機生成圖片 → 自動描述與語音播報</p>
     </header>
 
     <main class="card">
@@ -655,7 +480,7 @@
           <span class="dot" id="statusDot"></span>
           <span id="statusText">系統就緒 (Ready)</span>
         </div>
-        <span class="free-badge">免 API Key ・ 真實 AI 生圖（含本機保底）</span>
+        <span class="free-badge">免 API Key ・ 瀏覽器本機運作</span>
       </div>
 
       <!-- Skill 1: 說出想要的圖片 -->
@@ -684,36 +509,15 @@
         <p class="voice-status" id="voiceStatus">
           🔴 正在聆聽中，請說出你想要的圖片描述...
         </p>
-
-        <!-- 風格選擇 -->
-        <div class="style-section">
-          <span class="style-label">選擇畫面風格：</span>
-          <div class="style-pills" id="stylePills">
-            <button type="button" class="style-pill active" data-style="morandi" onclick="selectStyle(this)">🎨 莫蘭迪插畫</button>
-            <button type="button" class="style-pill" data-style="photo" onclick="selectStyle(this)">📷 溫柔膠片</button>
-            <button type="button" class="style-pill" data-style="watercolor" onclick="selectStyle(this)">🖌️ 水彩繪本</button>
-            <button type="button" class="style-pill" data-style="dreamy" onclick="selectStyle(this)">🌙 夢幻光影</button>
-            <button type="button" class="style-pill" data-style="raw" onclick="selectStyle(this)">✨ 依提示詞原樣</button>
-          </div>
-        </div>
       </div>
 
       <button class="action-btn" id="generateBtn" onclick="generateImage()">
-        開始 AI 生成圖片
+        開始生成圖片
       </button>
-
-      <!-- AI 生成載入中 -->
-      <div class="loading-box" id="loadingBox" role="status" aria-live="polite">
-        <div class="loading-spinner"></div>
-        <p id="loadingText">正在呼叫真實 AI 繪製你的畫面，約需 5～15 秒，請稍候...</p>
-      </div>
 
       <!-- 生成結果 + 自動描述 + Skill 3 (說出這張圖片) + 下載按鈕 + Skill 2 (評分互動) + 暫存評分紀錄 -->
       <div class="result-container" id="resultContainer">
-        <div class="result-header">
-          <p style="font-weight: 600; margin: 0;">🎨 生成結果：</p>
-          <span class="source-badge" id="sourceBadge">✨ 真實 AI 圖像生成</span>
-        </div>
+        <p style="font-weight: 600; margin-bottom: 8px;">🎨 生成結果：</p>
         <img id="generatedImage" src="" alt="生成的圖片" />
 
         <div class="caption-box" id="captionBox">
@@ -721,7 +525,7 @@
           <span id="imageSummaryText">尚未產生描述</span>
         </div>
 
-        <!-- Skill 3: 說出這張圖片 + 自動朗讀開關 + 下載圖片 + 換一張 -->
+        <!-- Skill 3: 說出這張圖片 + 自動朗讀開關 + 下載圖片 -->
         <div class="narration-controls" id="narrationControls">
           <button type="button" class="speak-btn" id="speakBtn" onclick="toggleSpeakImage()">
             🔊 說出這張圖片
@@ -732,9 +536,6 @@
           </label>
           <button type="button" class="download-btn" id="downloadBtn" onclick="downloadGeneratedImage()">
             💾 下載圖片
-          </button>
-          <button type="button" class="retry-btn" id="retryBtn" onclick="generateImage()">
-            🔄 換一張
           </button>
         </div>
 
@@ -768,7 +569,7 @@
           />
 
           <div class="rating-footer">
-            <span id="ratingMessage" style="font-size: 0.85rem; color: var(--text-muted);">尚未評分</span>
+            <span id="ratingMessage" style="font-size: 0.85rem; color: #475569;">尚未評分</span>
             <button type="button" class="apply-btn" id="applyAdjustmentBtn" onclick="applyFeedbackToPrompt()">
               ↻ 將意見帶入提示詞重試
             </button>
@@ -804,38 +605,11 @@
     const statusText = document.getElementById('statusText');
     const statusDot = document.getElementById('statusDot');
     const resultContainer = document.getElementById('resultContainer');
-    const loadingBox = document.getElementById('loadingBox');
-    const loadingText = document.getElementById('loadingText');
-    const sourceBadge = document.getElementById('sourceBadge');
-    const retryBtn = document.getElementById('retryBtn');
     const generatedImage = document.getElementById('generatedImage');
     const imageSummaryText = document.getElementById('imageSummaryText');
     const ratingBox = document.getElementById('ratingBox');
     const speakBtn = document.getElementById('speakBtn');
     const historyList = document.getElementById('historyList');
-
-    const STYLE_PRESETS = {
-      morandi: {
-        label: '莫蘭迪插畫',
-        suffix: 'Morandi muted low-saturation color palette, warm oatmeal and dusty sage tones, refined editorial illustration, soft diffused light, high quality'
-      },
-      photo: {
-        label: '溫柔膠片',
-        suffix: 'soft 35mm film photography, muted Morandi pastel tones, gentle natural daylight, shallow depth of field, fine grain, ultra detailed'
-      },
-      watercolor: {
-        label: '水彩繪本',
-        suffix: 'delicate watercolor storybook illustration, soft dusty colors, textured cotton paper, gentle cozy atmosphere'
-      },
-      dreamy: {
-        label: '夢幻光影',
-        suffix: 'dreamy cinematic digital art, soft glowing light, muted aesthetic palette, poetic composition, intricate details'
-      },
-      raw: {
-        label: '原樣提示詞',
-        suffix: ''
-      }
-    };
 
     let recognition = null;
     let isRecording = false;
@@ -844,18 +618,7 @@
     let currentImageSummary = '';
     let currentPromptUsed = '';
     let currentRecordId = null;
-    let currentStyleKey = 'morandi';
-    let currentObjectUrl = null;
     const selectedTags = new Set();
-
-    function selectStyle(btn) {
-      const styleKey = btn.dataset.style;
-      if (!STYLE_PRESETS[styleKey]) return;
-      currentStyleKey = styleKey;
-      document.querySelectorAll('.style-pill').forEach((el) => {
-        el.classList.toggle('active', el === btn);
-      });
-    }
 
     if (autoSpeakToggle) {
       autoSpeakToggle.checked = localStorage.getItem(AUTO_SPEAK_KEY) === 'true';
@@ -864,12 +627,12 @@
       });
     }
 
-    function updateStatus(text, color = '#7b9683') {
+    function updateStatus(text, color = '#22c55e') {
       if (statusText) statusText.textContent = text;
       if (statusDot) statusDot.style.background = color;
     }
 
-    // === 免 API Key：本機 Canvas 視覺合成與描述產生（莫蘭迪色盤） ===
+    // === 免 API Key：本機 Canvas 視覺合成與描述產生 ===
     function hashString(str) {
       let h = 2166136261;
       for (let i = 0; i < str.length; i++) {
@@ -883,11 +646,11 @@
       const p = prompt.toLowerCase();
       if (/太空|宇宙|月球|星星|星空|火箭|星球|space|moon|star/.test(p)) {
         return {
-          name: '莫蘭迪夜空',
-          bgTop: '#3e4756',
-          bgBottom: '#5e6b7c',
-          accent: '#e5d4a1',
-          secondary: '#d5dde5',
+          name: '夜空星河',
+          bgTop: '#0f172a',
+          bgBottom: '#1e3a8a',
+          accent: '#fde047',
+          secondary: '#bae6fd',
           hasStars: true,
           hasMoon: true,
           hasHills: false
@@ -895,11 +658,11 @@
       }
       if (/海|海洋|海邊|沙灘|浪|魚|鯨|ocean|sea|beach/.test(p)) {
         return {
-          name: '霧藍海濱',
-          bgTop: '#768d9b',
-          bgBottom: '#cad5dc',
-          accent: '#e9dfc9',
-          secondary: '#f5f2ed',
+          name: '蔚藍海洋',
+          bgTop: '#0284c7',
+          bgBottom: '#bae6fd',
+          accent: '#fef08a',
+          secondary: '#ffffff',
           hasStars: false,
           hasMoon: false,
           hasHills: true
@@ -907,11 +670,11 @@
       }
       if (/森林|山|樹|草地|花|自然|forest|mountain|tree|flower/.test(p)) {
         return {
-          name: '鼠尾草山林',
-          bgTop: '#b7c4ba',
-          bgBottom: '#dfe5de',
-          accent: '#e9dec8',
-          secondary: '#697e70',
+          name: '翠綠山林',
+          bgTop: '#bae6fd',
+          bgBottom: '#dcfce7',
+          accent: '#fde68a',
+          secondary: '#15803d',
           hasStars: false,
           hasMoon: false,
           hasHills: true
@@ -919,22 +682,22 @@
       }
       if (/夕陽|黃昏|日落|晚霞|sunset|dusk/.test(p)) {
         return {
-          name: '暖陶暮色',
-          bgTop: '#b98b7c',
-          bgBottom: '#e5cfb8',
-          accent: '#f7efe6',
-          secondary: '#7d5c54',
+          name: '暖暮夕陽',
+          bgTop: '#f97316',
+          bgBottom: '#fde68a',
+          accent: '#fffbeb',
+          secondary: '#7c2d12',
           hasStars: false,
           hasMoon: false,
           hasHills: true
         };
       }
       return {
-        name: '莫蘭迪靜謐',
-        bgTop: '#d7cfc5',
-        bgBottom: '#ebe5dc',
-        accent: '#7c8f9c',
-        secondary: '#8a8177',
+        name: '清新插畫',
+        bgTop: '#e0f2fe',
+        bgBottom: '#f1f5f9',
+        accent: '#0284c7',
+        secondary: '#64748b',
         hasStars: true,
         hasMoon: false,
         hasHills: true
@@ -1017,23 +780,23 @@
       const cardW = canvas.width - cardX * 2;
       const cardH = 240;
 
-      ctx.fillStyle = theme.hasMoon ? 'rgba(46, 54, 66, 0.78)' : 'rgba(251, 249, 246, 0.88)';
+      ctx.fillStyle = theme.hasMoon ? 'rgba(15, 23, 42, 0.72)' : 'rgba(255, 255, 255, 0.86)';
       ctx.beginPath();
       ctx.roundRect(cardX, cardY, cardW, cardH, 20);
       ctx.fill();
 
-      ctx.strokeStyle = theme.hasMoon ? 'rgba(213, 221, 229, 0.35)' : 'rgba(181, 171, 159, 0.45)';
+      ctx.strokeStyle = theme.hasMoon ? 'rgba(186, 230, 253, 0.35)' : 'rgba(148, 163, 184, 0.4)';
       ctx.lineWidth = 2;
       ctx.stroke();
 
       // 標籤文字
-      ctx.fillStyle = theme.hasMoon ? '#c9d6e2' : '#6c7f8e';
+      ctx.fillStyle = theme.hasMoon ? '#93c5fd' : '#0284c7';
       ctx.font = 'bold 18px "Noto Sans TC", sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText(`本機畫面合成 ・ ${theme.name}`, canvas.width / 2, cardY + 46);
 
       // 提示詞多行顯示
-      ctx.fillStyle = theme.hasMoon ? '#f4f1ec' : '#3e3a36';
+      ctx.fillStyle = theme.hasMoon ? '#f8fafc' : '#0f172a';
       ctx.font = 'bold 28px "Noto Sans TC", sans-serif';
       const lines = wrapCanvasText(ctx, prompt, cardW - 60);
       const startY = cardY + 108;
@@ -1044,26 +807,17 @@
       return canvas.toDataURL('image/png');
     }
 
-    function buildImageDescription(prompt, mode, styleLabel) {
+    function buildLocalImageDescription(prompt) {
+      const theme = detectTheme(prompt);
       const cleanPrompt = prompt.replace(/，調整方向：.+$/, '').trim();
       const hasAdjustment = prompt.includes('，調整方向：');
       const adjText = hasAdjustment ? prompt.split('，調整方向：')[1].trim() : '';
 
-      if (mode === 'ai') {
-        const stylePart = styleLabel && styleLabel !== '原樣提示詞' ? `並套用「${styleLabel}」風格` : '';
-        const baseDesc = `這張圖片由真實 AI 依據你的描述「${cleanPrompt}」${stylePart}所繪製。`;
-        if (adjText) {
-          return `${baseDesc}同時也參考了你的調整方向：${adjText}。`;
-        }
-        return `${baseDesc}你可以點擊語音播報、下載保存，或換一張重新生成。`;
-      }
-
-      const theme = detectTheme(prompt);
-      const baseDesc = `因真實 AI 服務暫時忙碌或無法連線，已自動切換為本機「${theme.name}」莫蘭迪色盤合成你的描述「${cleanPrompt}」。`;
+      const baseDesc = `這張畫面以「${theme.name}」色調呈現你的描述「${cleanPrompt}」，中央配有主題視覺卡片。`;
       if (adjText) {
-        return `${baseDesc}同時保留了你的調整方向：${adjText}。`;
+        return `${baseDesc}同時也融入了你的調整方向：${adjText}。`;
       }
-      return `${baseDesc}你可以稍後點「換一張」再次嘗試真實 AI 生成。`;
+      return `${baseDesc}你可以直接點擊語音播報，或進行評分與微調。`;
     }
 
     // === 暫存評分紀錄 (localStorage) ===
@@ -1178,7 +932,7 @@
       if (!target || !target.prompt) return;
       promptInput.value = target.prompt;
       promptInput.focus();
-      updateStatus('已從暫存紀錄載入提示詞', '#6c7f8e');
+      updateStatus('已從暫存紀錄載入提示詞', '#0284c7');
     }
 
     function clearRatingHistory() {
@@ -1186,7 +940,7 @@
       localStorage.removeItem(RATING_HISTORY_KEY);
       currentRecordId = null;
       renderRatingHistory();
-      updateStatus('已清除暫存評分紀錄', '#8c837a');
+      updateStatus('已清除暫存評分紀錄', '#64748b');
     }
 
     // === 下載圖片 ===
@@ -1198,7 +952,7 @@
       return cleaned || 'ai-image';
     }
 
-    async function downloadGeneratedImage() {
+    function downloadGeneratedImage() {
       const src = generatedImage.getAttribute('src');
       if (!src) {
         alert('目前還沒有可下載的圖片，請先生成圖片！');
@@ -1210,39 +964,13 @@
       const baseName = sanitizeFileName(currentPromptUsed || promptInput.value.trim());
       const fileName = `${baseName}-${stamp}.png`;
 
-      try {
-        let downloadHref = src;
-        let tempBlobUrl = null;
-
-        if (/^https?:\/\//i.test(src)) {
-          const res = await fetch(src);
-          if (res.ok) {
-            const blob = await res.blob();
-            tempBlobUrl = URL.createObjectURL(blob);
-            downloadHref = tempBlobUrl;
-          }
-        }
-
-        const link = document.createElement('a');
-        link.href = downloadHref;
-        link.download = fileName;
-        if (/^https?:\/\//i.test(downloadHref)) {
-          link.target = '_blank';
-          link.rel = 'noopener noreferrer';
-        }
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-
-        if (tempBlobUrl) {
-          setTimeout(() => URL.revokeObjectURL(tempBlobUrl), 1500);
-        }
-        updateStatus(`已下載圖片：${fileName}`, '#6c7f8e');
-      } catch (err) {
-        console.warn('直接下載失敗，改以新分頁開啟圖片：', err);
-        window.open(src, '_blank', 'noopener,noreferrer');
-        updateStatus('已在新分頁開啟圖片，可右鍵另存新檔', '#6c7f8e');
-      }
+      const link = document.createElement('a');
+      link.href = src;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      updateStatus(`已下載圖片：${fileName}`, '#0284c7');
     }
 
     // === Skill 1: 說出想要的圖片 (Speech-to-Text) ===
@@ -1258,7 +986,7 @@
         voiceBtn.textContent = '⏹ 停止錄音';
         voiceBtn.classList.add('recording');
         voiceStatus.style.display = 'block';
-        updateStatus('正在聆聽語音描述...', '#6c7f8e');
+        updateStatus('正在聆聽語音描述...', '#0284c7');
       };
 
       recognition.onresult = (event) => {
@@ -1277,7 +1005,7 @@
 
       recognition.onerror = (event) => {
         console.error('語音辨識錯誤：', event.error);
-        updateStatus('語音辨識發生錯誤，請改用文字輸入', '#b56c6c');
+        updateStatus('語音辨識發生錯誤，請改用文字輸入', '#ef4444');
       };
 
       recognition.onend = () => {
@@ -1285,7 +1013,7 @@
         voiceBtn.textContent = '🎤 語音輸入';
         voiceBtn.classList.remove('recording');
         voiceStatus.style.display = 'none';
-        updateStatus('系統就緒 (Ready)', '#7b9683');
+        updateStatus('系統就緒 (Ready)', '#22c55e');
 
         if (autoGenerateToggle.checked && promptInput.value.trim()) {
           generateImage();
@@ -1414,13 +1142,13 @@
       utterance.onstart = () => {
         isSpeaking = true;
         if (speakBtn) speakBtn.textContent = '⏹ 停止朗讀';
-        updateStatus('正在語音說明這張圖片...', '#99716b');
+        updateStatus('正在語音說明這張圖片...', '#0e7490');
       };
 
       utterance.onend = () => {
         isSpeaking = false;
         if (speakBtn) speakBtn.textContent = '🔊 說出這張圖片';
-        updateStatus('圖片與描述已完成！可語音播報、下載或評分', '#7b9683');
+        updateStatus('圖片與描述已完成！可語音播報、下載或評分', '#22c55e');
       };
 
       utterance.onerror = () => {
@@ -1449,84 +1177,7 @@
       speakImageText(buildImageNarrationText());
     }
 
-    // === 免 API Key 真實 AI 生圖（失敗自動退回本機 Canvas 保底） ===
-    function buildAiImagePrompt(rawPrompt) {
-      const preset = STYLE_PRESETS[currentStyleKey] || STYLE_PRESETS.morandi;
-      const cleaned = rawPrompt.replace(/，調整方向：/g, ', ').trim();
-      return preset.suffix ? `${cleaned}, ${preset.suffix}` : cleaned;
-    }
-
-    function fetchBlobWithTimeout(url, timeoutMs) {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), timeoutMs);
-      return fetch(url, { signal: controller.signal, mode: 'cors' })
-        .then(async (res) => {
-          if (!res.ok) {
-            throw new Error(`HTTP ${res.status}`);
-          }
-          const contentType = res.headers.get('content-type') || '';
-          if (!contentType.startsWith('image/')) {
-            throw new Error(`非圖片回應：${contentType}`);
-          }
-          return res.blob();
-        })
-        .finally(() => clearTimeout(timer));
-    }
-
-    function preloadImageWithTimeout(url, timeoutMs) {
-      return new Promise((resolve, reject) => {
-        const img = new Image();
-        const timer = setTimeout(() => {
-          img.onload = null;
-          img.onerror = null;
-          reject(new Error('圖片載入逾時'));
-        }, timeoutMs);
-
-        img.onload = () => {
-          clearTimeout(timer);
-          resolve(url);
-        };
-        img.onerror = () => {
-          clearTimeout(timer);
-          reject(new Error('圖片載入失敗'));
-        };
-        img.src = url;
-      });
-    }
-
-    async function generateRealAiImage(prompt) {
-      const finalPrompt = buildAiImagePrompt(prompt);
-      const seed = Math.floor(Math.random() * 10000000);
-      const encoded = encodeURIComponent(finalPrompt);
-      const candidateUrls = [
-        `https://image.pollinations.ai/prompt/${encoded}?width=768&height=512&model=flux&nologo=true&enhance=true&seed=${seed}`,
-        `https://image.pollinations.ai/prompt/${encoded}?width=768&height=512&nologo=true&seed=${seed}`
-      ];
-
-      for (let i = 0; i < candidateUrls.length; i++) {
-        const url = candidateUrls[i];
-        try {
-          const blob = await fetchBlobWithTimeout(url, 22000);
-          const objectUrl = URL.createObjectURL(blob);
-          return { src: objectUrl, isObjectUrl: true };
-        } catch (fetchErr) {
-          console.warn(`AI 生圖路線 ${i + 1} (fetch) 失敗：`, fetchErr);
-          // 若是 CORS 阻擋，改以 <img> 標籤直接預載一次
-          if (fetchErr && fetchErr.name === 'TypeError') {
-            try {
-              await preloadImageWithTimeout(url, 18000);
-              return { src: url, isObjectUrl: false };
-            } catch (imgErr) {
-              console.warn(`AI 生圖路線 ${i + 1} (img) 失敗：`, imgErr);
-            }
-          }
-        }
-      }
-
-      throw new Error('所有真實 AI 生圖節點暫時無法回應');
-    }
-
-    // === 主流程：真實 AI 生圖（含本機 Canvas 保底）+ 自動產生描述 + 視需要自動朗讀 ===
+    // === 免 API Key 主流程：本機生圖 + 自動產生描述 + 視需要自動朗讀 ===
     async function generateImage() {
       if (isRecording && recognition) {
         recognition.stop();
@@ -1540,59 +1191,22 @@
         return;
       }
 
-      const preset = STYLE_PRESETS[currentStyleKey] || STYLE_PRESETS.morandi;
       generateBtn.disabled = true;
-      if (retryBtn) retryBtn.disabled = true;
       currentPromptUsed = prompt;
       currentImageSummary = '';
-
-      if (loadingBox) loadingBox.style.display = 'block';
-      if (loadingText) {
-        loadingText.textContent = `正在呼叫真實 AI（${preset.label}）繪製畫面，約需 5～15 秒，請稍候...`;
-      }
-      updateStatus('真實 AI 繪圖中...', '#c5a06b');
-
-      let mode = 'ai';
-      let imageSrc = '';
-      let isObjectUrl = false;
+      updateStatus('正在本機合成圖片...', '#f59e0b');
 
       try {
-        const aiResult = await generateRealAiImage(prompt);
-        imageSrc = aiResult.src;
-        isObjectUrl = aiResult.isObjectUrl;
-      } catch (err) {
-        console.warn('真實 AI 生成失敗，自動啟用本機莫蘭迪 Canvas 保底：', err);
-        mode = 'fallback';
-        imageSrc = renderLocalCanvasImage(prompt);
-        isObjectUrl = false;
-      }
+        await new Promise((resolve) => setTimeout(resolve, 350));
 
-      try {
-        if (currentObjectUrl) {
-          URL.revokeObjectURL(currentObjectUrl);
-          currentObjectUrl = null;
-        }
-        if (isObjectUrl) {
-          currentObjectUrl = imageSrc;
-        }
-
-        generatedImage.src = imageSrc;
+        const dataUrl = renderLocalCanvasImage(prompt);
+        generatedImage.src = dataUrl;
         resultContainer.style.display = 'block';
         ratingBox.style.display = 'block';
         resetRatingUI();
         renderRatingHistory();
 
-        if (sourceBadge) {
-          if (mode === 'ai') {
-            sourceBadge.textContent = `✨ 真實 AI 圖像生成 ・ ${preset.label}`;
-            sourceBadge.classList.remove('fallback');
-          } else {
-            sourceBadge.textContent = '🖼️ 本機莫蘭迪保底合成';
-            sourceBadge.classList.add('fallback');
-          }
-        }
-
-        currentImageSummary = buildImageDescription(prompt, mode, preset.label);
+        currentImageSummary = buildLocalImageDescription(prompt);
         imageSummaryText.textContent = currentImageSummary;
 
         const shouldAutoSpeak = Boolean(autoSpeakToggle && autoSpeakToggle.checked);
@@ -1601,19 +1215,13 @@
           : false;
 
         if (!startedSpeaking) {
-          if (mode === 'ai') {
-            updateStatus('真實 AI 生圖完成！可語音播報、下載或評分', '#7b9683');
-          } else {
-            updateStatus('AI 節點暫忙，已自動啟用本機莫蘭迪保底圖', '#c5a06b');
-          }
+          updateStatus('圖片與描述已完成！可語音播報、下載或評分', '#22c55e');
         }
       } catch (err) {
         console.error(err);
-        updateStatus('生成失敗，請稍後再試', '#b56c6c');
+        updateStatus('生成失敗，請稍後再試', '#ef4444');
       } finally {
-        if (loadingBox) loadingBox.style.display = 'none';
         generateBtn.disabled = false;
-        if (retryBtn) retryBtn.disabled = false;
       }
     }
 
