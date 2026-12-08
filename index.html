@@ -1,49 +1,563 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-Hant">
 <head>
-  <meta charset="UTF-8" />
+  <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI 圖像生成助手（免 API Key 版）</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <title>AI 圖像生成助手（語音輸入 × 評分互動 × 語音播報）</title>
   <style>
+    :root {
+      --bg-page: #f0f6fc;
+      --bg-card: #ffffff;
+      --bg-soft: #eef4fa;
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --accent-sky: #0284c7;
+      --accent-sky-bg: #e0f2fe;
+      --accent-blue: #2563eb;
+      --accent-teal: #0e7490;
+      --accent-teal-bg: #ecfeff;
+      --border-light: #dbe6f2;
+    }
+
     body {
-      background: linear-gradient(135deg, #f0f7ff 0%, #f5f3ff 100%);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+      background: linear-gradient(180deg, #eef6ff 0%, var(--bg-page) 100%);
+      color: var(--text-main);
+      margin: 0;
+      padding: 20px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
       min-height: 100vh;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 580px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    header h1 {
+      font-size: 1.75rem;
+      margin: 0 0 6px 0;
+      color: #0f172a;
+    }
+
+    header p {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: 16px;
+      padding: 22px;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.06);
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .status-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.85rem;
+      color: #334155;
+      background: var(--bg-soft);
+      padding: 6px 12px;
+      border-radius: 999px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #22c55e;
+    }
+
+    .api-settings {
+      background: #f8fafc;
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 16px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .api-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .api-field.full {
+      grid-column: 1 / -1;
+    }
+
+    .api-field label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #475569;
+    }
+
+    .api-field input {
+      width: 100%;
+      box-sizing: border-box;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      padding: 7px 10px;
+      font-size: 0.85rem;
+      color: var(--text-main);
+      background: #fff;
+    }
+
+    /* Skill 1: 語音輸入控制列 */
+    .input-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .voice-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .voice-btn {
+      background: var(--accent-sky-bg);
+      color: var(--accent-sky);
+      border: 1px solid #bae6fd;
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .voice-btn:hover:not(:disabled) {
+      filter: brightness(0.97);
+    }
+
+    .voice-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .voice-btn.recording {
+      background: #fee2e2;
+      color: #dc2626;
+      border-color: #fecaca;
+    }
+
+    .toggle-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    textarea {
+      width: 100%;
+      box-sizing: border-box;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 11px 13px;
+      font-size: 0.95rem;
+      line-height: 1.5;
+      resize: vertical;
+      color: var(--text-main);
+    }
+
+    textarea:focus,
+    .feedback-note:focus,
+    .api-field input:focus {
+      outline: none;
+      border-color: var(--accent-sky);
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.14);
+    }
+
+    .voice-status {
+      font-size: 0.82rem;
+      color: var(--accent-sky);
+      margin: 6px 0 0 0;
+      display: none;
+    }
+
+    .action-btn {
+      width: 100%;
+      margin-top: 14px;
+      background: var(--accent-blue);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .action-btn:hover:not(:disabled) {
+      background: #1d4ed8;
+    }
+
+    .action-btn:disabled {
+      background: #94a3b8;
+      cursor: not-allowed;
+    }
+
+    .result-container {
+      display: none;
+      margin-top: 22px;
+      text-align: center;
+    }
+
+    .result-container img {
+      max-width: 100%;
+      border-radius: 10px;
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.1);
+    }
+
+    .caption-box {
+      margin-top: 12px;
+      padding: 10px 14px;
+      background: var(--bg-soft);
+      border-radius: 10px;
+      font-size: 0.9rem;
+      color: #1e293b;
+      text-align: left;
+      line-height: 1.5;
+    }
+
+    /* 圖片操作與語音播報控制列 */
+    .narration-controls {
+      margin-top: 12px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .speak-btn {
+      background: var(--accent-teal-bg);
+      color: var(--accent-teal);
+      border: 1px solid #a5f3fc;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .download-btn {
+      background: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .download-btn:hover {
+      background: #dbeafe;
+    }
+
+    /* Skill 2: 評分互動區塊 */
+    .rating-box {
+      display: none;
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 1px solid #e2e8f0;
+      text-align: left;
+    }
+
+    .star-buttons {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .star-btn {
+      padding: 6px 11px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+
+    .star-btn.active {
+      background: #fef3c7;
+      border-color: #f59e0b;
+      color: #b45309;
+      font-weight: 700;
+    }
+
+    .feedback-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .tag-btn {
+      padding: 5px 10px;
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 0.8rem;
+      color: #334155;
+    }
+
+    .tag-btn.selected {
+      background: #dbeafe;
+      border-color: #60a5fa;
+      color: #1d4ed8;
+      font-weight: 600;
+    }
+
+    .feedback-note {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 8px 11px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      margin-bottom: 10px;
+      color: var(--text-main);
+    }
+
+    .rating-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .apply-btn {
+      background: var(--bg-soft);
+      color: #1e293b;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    /* 暫存評分紀錄區塊 */
+    .history-box {
+      margin-top: 22px;
+      padding-top: 16px;
+      border-top: 1px solid #e2e8f0;
+      text-align: left;
+    }
+
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .history-title {
+      font-weight: 600;
+      font-size: 0.92rem;
+      margin: 0;
+      color: #0f172a;
+    }
+
+    .clear-history-btn {
+      background: transparent;
+      color: #64748b;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 4px 9px;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+
+    .clear-history-btn:hover {
+      color: #dc2626;
+      border-color: #fca5a5;
+      background: #fef2f2;
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 240px;
+      overflow-y: auto;
+    }
+
+    .history-empty {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      background: #f8fafc;
+      border: 1px dashed #cbd5e1;
+      border-radius: 10px;
+      padding: 12px;
+      text-align: center;
+      margin: 0;
+    }
+
+    .history-item {
+      background: #f8fafc;
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.84rem;
+    }
+
+    .history-item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+      flex-wrap: wrap;
+    }
+
+    .history-score {
+      font-weight: 700;
+      color: #b45309;
+      background: #fef3c7;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+    }
+
+    .history-time {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    .history-prompt {
+      color: #1e293b;
+      font-weight: 600;
+      margin: 4px 0;
+      word-break: break-word;
+    }
+
+    .history-meta {
+      color: #475569;
+      font-size: 0.8rem;
+      margin: 2px 0 6px 0;
+      word-break: break-word;
+    }
+
+    .history-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 6px;
+    }
+
+    .history-load-btn {
+      background: #fff;
+      color: #0284c7;
+      border: 1px solid #bae6fd;
+      border-radius: 6px;
+      padding: 3px 9px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    @media (max-width: 520px) {
+      .api-settings {
+        grid-template-columns: 1fr;
+      }
     }
   </style>
 </head>
-<body class="text-slate-800 antialiased py-8 px-4">
-  <div class="max-w-2xl mx-auto">
-    <!-- 標題區 -->
-    <div class="text-center mb-6">
-      <h1 class="text-3xl font-bold text-slate-900 tracking-tight">AI 圖像生成助手</h1>
-      <p class="text-slate-500 mt-2 text-sm">說出或輸入想要的畫面 → 免金鑰直接生成圖片 → 自動看圖描述與語音播報</p>
-    </div>
+<body>
+  <div class="container">
+    <header>
+      <h1>AI 圖像生成助手</h1>
+      <p>說出或輸入想要的畫面 → 生成圖片 → 自動看圖描述與語音播報</p>
+    </header>
 
-    <!-- 主卡片 -->
-    <div class="bg-white/90 backdrop-blur rounded-2xl shadow-lg border border-slate-100 p-6 space-y-5">
-      <!-- 狀態列 -->
-      <div class="flex items-center justify-between">
-        <span id="statusBadge" class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
-          <span id="statusDot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
-          <span id="statusText">系統就緒 (免 API Key)</span>
-        </span>
+    <main class="card">
+      <div class="top-bar">
+        <div class="status-indicator" id="statusBadge">
+          <span class="dot" id="statusDot"></span>
+          <span id="statusText">系統就緒 (Ready)</span>
+        </div>
       </div>
 
-      <!-- 提示詞與語音控制區 -->
-      <div class="space-y-2">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <label for="promptInput" class="text-sm font-semibold text-slate-700">
+      <!-- Gemini API 設定 -->
+      <section class="api-settings" aria-label="Gemini API 設定">
+        <div class="api-field full">
+          <label for="apiKeyInput">Gemini API Key（本機儲存於 localStorage）</label>
+          <input
+            type="password"
+            id="apiKeyInput"
+            placeholder="貼上你的 AIza... 金鑰"
+            autocomplete="off"
+          />
+        </div>
+        <div class="api-field">
+          <label for="imageModelInput">生圖模型</label>
+          <input
+            type="text"
+            id="imageModelInput"
+            value="gemini-3.1-flash-image"
+          />
+        </div>
+        <div class="api-field">
+          <label for="captionModelInput">看圖描述模型</label>
+          <input
+            type="text"
+            id="captionModelInput"
+            value="gemini-2.5-flash"
+          />
+        </div>
+      </section>
+
+      <!-- Skill 1: 說出想要的圖片 -->
+      <div class="input-group">
+        <div class="input-header">
+          <label for="promptInput" style="font-weight: 600; font-size: 0.92rem;">
             說出或輸入圖像提示詞 (Prompt)：
           </label>
-          <div class="flex items-center gap-3">
-            <label class="inline-flex items-center gap-1.5 text-sm text-slate-600 cursor-pointer select-none">
-              <input type="checkbox" id="autoGenerateCheckbox" checked class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500" />
-              <span>說完自動生成</span>
+          <div class="voice-controls">
+            <label class="toggle-label">
+              <input type="checkbox" id="autoGenerateToggle" />
+              說完自動生成
             </label>
-            <button type="button" id="voiceBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100 transition">
-              <span id="voiceIcon">🎤</span>
-              <span id="voiceBtnText">語音輸入</span>
+            <button type="button" class="voice-btn" id="voiceBtn" onclick="toggleVoiceInput()">
+              🎤 語音輸入
             </button>
           </div>
         </div>
@@ -51,73 +565,428 @@
         <textarea
           id="promptInput"
           rows="3"
-          placeholder="例如：我要一隻在雨中散步的小狗..."
-          class="w-full rounded-xl border border-slate-300 p-3.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
-        >我要一隻在雨中散步的小狗</textarea>
+          placeholder="例如：一隻戴著太空衣的可愛小熊貓在月球上看星星，數位插畫..."
+        ></textarea>
+
+        <p class="voice-status" id="voiceStatus">
+          🔴 正在聆聽中，請說出你想要的圖片描述...
+        </p>
       </div>
 
-      <!-- 生成按鈕 -->
-      <button
-        type="button"
-        id="generateBtn"
-        class="w-full py-3.5 px-6 rounded-xl bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-semibold text-base shadow-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
-      >
+      <button class="action-btn" id="generateBtn" onclick="generateImage()">
         開始生成圖片
       </button>
 
-      <!-- 結果顯示區 -->
-      <div id="resultSection" class="hidden pt-4 border-t border-slate-100 space-y-4">
-        <div class="relative rounded-xl overflow-hidden bg-slate-100 border border-slate-200 min-h-[280px] flex items-center justify-center">
-          <div id="imageLoader" class="hidden flex-col items-center gap-2 text-slate-500 py-12">
-            <div class="w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
-            <span class="text-sm">AI 正在繪製圖片中，請稍候...</span>
-          </div>
-          <img id="resultImage" alt="AI 生成結果" class="hidden w-full h-auto object-contain max-h-[512px]" />
+      <!-- 生成結果 + 自動描述 + Skill 3 (說出這張圖片) + 下載按鈕 + Skill 2 (評分互動) + 暫存評分紀錄 -->
+      <div class="result-container" id="resultContainer">
+        <p style="font-weight: 600; margin-bottom: 8px;">🎨 生成結果：</p>
+        <img id="generatedImage" src="" alt="生成的圖片" />
+
+        <div class="caption-box" id="captionBox">
+          <strong>📝 自動圖片描述：</strong>
+          <span id="imageSummaryText">尚未產生描述</span>
         </div>
 
-        <!-- 看圖描述與語音播報 -->
-        <div class="bg-slate-50 rounded-xl p-4 border border-slate-200/80 space-y-2">
-          <div class="flex items-center justify-between">
-            <h2 class="text-sm font-semibold text-slate-700">AI 看圖描述</h2>
-            <button type="button" id="speakBtn" class="text-xs px-2.5 py-1 rounded-md bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 transition">
-              🔊 重新播報
+        <!-- Skill 3: 說出這張圖片 + 下載圖片 -->
+        <div class="narration-controls" id="narrationControls">
+          <button type="button" class="speak-btn" id="speakBtn" onclick="toggleSpeakImage()">
+            🔊 說出這張圖片
+          </button>
+          <label class="toggle-label">
+            <input type="checkbox" id="autoSpeakToggle" />
+            產生描述後自動朗讀
+          </label>
+          <button type="button" class="download-btn" id="downloadBtn" onclick="downloadGeneratedImage()">
+            💾 下載圖片
+          </button>
+        </div>
+
+        <!-- Skill 2: 評分互動 -->
+        <div class="rating-box" id="ratingBox">
+          <p style="font-weight: 600; font-size: 0.9rem; margin: 0 0 8px 0;">
+            ⭐ 為這張圖片評分：
+          </p>
+
+          <div class="star-buttons" id="starButtons">
+            <button type="button" class="star-btn" data-score="1" onclick="rateImage(1)">1 分</button>
+            <button type="button" class="star-btn" data-score="2" onclick="rateImage(2)">2 分</button>
+            <button type="button" class="star-btn" data-score="3" onclick="rateImage(3)">3 分</button>
+            <button type="button" class="star-btn" data-score="4" onclick="rateImage(4)">4 分</button>
+            <button type="button" class="star-btn" data-score="5" onclick="rateImage(5)">5 分</button>
+          </div>
+
+          <div class="feedback-tags" id="feedbackTags">
+            <button type="button" class="tag-btn" onclick="toggleTag(this, '畫風很棒')">🎨 畫風很棒</button>
+            <button type="button" class="tag-btn" onclick="toggleTag(this, '符合描述')">🎯 符合描述</button>
+            <button type="button" class="tag-btn" onclick="toggleTag(this, '細節可再加強')">🔍 細節可再加強</button>
+            <button type="button" class="tag-btn" onclick="toggleTag(this, '想換個構圖')">🖼️ 想換個構圖</button>
+          </div>
+
+          <input
+            type="text"
+            id="feedbackNote"
+            class="feedback-note"
+            placeholder="想補充什麼意見或調整方向？（選填）"
+            oninput="syncCurrentRatingRecord()"
+          />
+
+          <div class="rating-footer">
+            <span id="ratingMessage" style="font-size: 0.85rem; color: #475569;">尚未評分</span>
+            <button type="button" class="apply-btn" id="applyAdjustmentBtn" onclick="applyFeedbackToPrompt()">
+              ↻ 將意見帶入提示詞重試
             </button>
           </div>
-          <p id="descriptionText" class="text-sm text-slate-600 leading-relaxed">等待圖片生成後自動產生描述...</p>
         </div>
+
+        <!-- 暫存評分紀錄 -->
+        <section class="history-box" id="historyBox" aria-label="暫存評分紀錄">
+          <div class="history-header">
+            <h2 class="history-title">📋 暫存評分紀錄</h2>
+            <button type="button" class="clear-history-btn" id="clearHistoryBtn" onclick="clearRatingHistory()">
+              清除紀錄
+            </button>
+          </div>
+          <div class="history-list" id="historyList">
+            <p class="history-empty">目前尚無暫存的評分紀錄</p>
+          </div>
+        </section>
       </div>
-    </div>
+    </main>
   </div>
 
   <script>
+    const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
+    const STORAGE_KEY = 'gemini_image_assistant_api_key';
+    const AUTO_SPEAK_KEY = 'gemini_image_assistant_auto_speak';
+    const RATING_HISTORY_KEY = 'gemini_image_assistant_rating_history';
+
+    const apiKeyInput = document.getElementById('apiKeyInput');
+    const imageModelInput = document.getElementById('imageModelInput');
+    const captionModelInput = document.getElementById('captionModelInput');
     const promptInput = document.getElementById('promptInput');
-    const autoGenerateCheckbox = document.getElementById('autoGenerateCheckbox');
     const voiceBtn = document.getElementById('voiceBtn');
-    const voiceBtnText = document.getElementById('voiceBtnText');
+    const voiceStatus = document.getElementById('voiceStatus');
+    const autoGenerateToggle = document.getElementById('autoGenerateToggle');
+    const autoSpeakToggle = document.getElementById('autoSpeakToggle');
     const generateBtn = document.getElementById('generateBtn');
-    const resultSection = document.getElementById('resultSection');
-    const imageLoader = document.getElementById('imageLoader');
-    const resultImage = document.getElementById('resultImage');
-    const descriptionText = document.getElementById('descriptionText');
-    const speakBtn = document.getElementById('speakBtn');
     const statusText = document.getElementById('statusText');
     const statusDot = document.getElementById('statusDot');
+    const resultContainer = document.getElementById('resultContainer');
+    const generatedImage = document.getElementById('generatedImage');
+    const imageSummaryText = document.getElementById('imageSummaryText');
+    const ratingBox = document.getElementById('ratingBox');
+    const speakBtn = document.getElementById('speakBtn');
+    const historyList = document.getElementById('historyList');
 
-    let isListening = false;
     let recognition = null;
+    let isRecording = false;
+    let isSpeaking = false;
+    let currentScore = null;
+    let currentImageSummary = '';
+    let currentPromptUsed = '';
+    let currentRecordId = null;
+    const selectedTags = new Set();
 
-    function setStatus(text, color = 'emerald') {
-      statusText.textContent = text;
-      const colorMap = {
-        emerald: 'bg-emerald-500',
-        amber: 'bg-amber-500',
-        red: 'bg-red-500',
-        blue: 'bg-blue-500'
-      };
-      statusDot.className = `w-2 h-2 rounded-full ${colorMap[color] || 'bg-emerald-500'}`;
+    // 載入與儲存本機 API Key 與自動朗讀設定
+    const savedKey = localStorage.getItem(STORAGE_KEY);
+    if (savedKey) {
+      apiKeyInput.value = savedKey;
+    }
+    apiKeyInput.addEventListener('input', () => {
+      const val = apiKeyInput.value.trim();
+      if (val) {
+        localStorage.setItem(STORAGE_KEY, val);
+      } else {
+        localStorage.removeItem(STORAGE_KEY);
+      }
+    });
+
+    if (autoSpeakToggle) {
+      autoSpeakToggle.checked = localStorage.getItem(AUTO_SPEAK_KEY) === 'true';
+      autoSpeakToggle.addEventListener('change', () => {
+        localStorage.setItem(AUTO_SPEAK_KEY, String(autoSpeakToggle.checked));
+      });
     }
 
-    // 初始化語音辨識 (Web Speech API)
+    function updateStatus(text, color = '#22c55e') {
+      if (statusText) statusText.textContent = text;
+      if (statusDot) statusDot.style.background = color;
+    }
+
+    // === 暫存評分紀錄 (localStorage) ===
+    function loadRatingHistory() {
+      try {
+        const raw = localStorage.getItem(RATING_HISTORY_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (err) {
+        console.error('讀取評分紀錄失敗：', err);
+        return [];
+      }
+    }
+
+    function saveRatingHistory(records) {
+      try {
+        localStorage.setItem(RATING_HISTORY_KEY, JSON.stringify(records));
+      } catch (err) {
+        console.error('儲存評分紀錄失敗：', err);
+      }
+    }
+
+    function formatNowTime() {
+      const now = new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${now.getFullYear()}/${pad(now.getMonth() + 1)}/${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+    }
+
+    function renderRatingHistory() {
+      const records = loadRatingHistory();
+      if (!historyList) return;
+
+      if (records.length === 0) {
+        historyList.innerHTML = '<p class="history-empty">目前尚無暫存的評分紀錄</p>';
+        return;
+      }
+
+      historyList.innerHTML = records
+        .map((rec) => {
+          const scoreLabel = rec.score ? `${rec.score} / 5 分` : '未評分';
+          const tagsText = Array.isArray(rec.tags) && rec.tags.length > 0 ? `標籤：${rec.tags.join('、')}` : '';
+          const noteText = rec.note ? `補充：${rec.note}` : '';
+          const metaParts = [tagsText, noteText].filter(Boolean);
+
+          return `
+            <div class="history-item">
+              <div class="history-item-top">
+                <span class="history-score">${escapeHtml(scoreLabel)}</span>
+                <span class="history-time">${escapeHtml(rec.time || '')}</span>
+              </div>
+              <div class="history-prompt">${escapeHtml(rec.prompt || '（無提示詞）')}</div>
+              ${metaParts.length > 0 ? `<div class="history-meta">${escapeHtml(metaParts.join(' ｜ '))}</div>` : ''}
+              <div class="history-actions">
+                <button type="button" class="history-load-btn" onclick="loadPromptFromHistory('${escapeHtml(rec.id)}')">
+                  載入提示詞
+                </button>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function syncCurrentRatingRecord() {
+      const noteEl = document.getElementById('feedbackNote');
+      const note = noteEl ? noteEl.value.trim() : '';
+      const tags = [...selectedTags];
+      const prompt = (currentPromptUsed || promptInput.value.trim());
+
+      // 若尚未有任何評分、標籤或備註，且也尚未建立紀錄，則先不寫入空紀錄
+      if (!currentScore && tags.length === 0 && !note && !currentRecordId) {
+        return;
+      }
+
+      const records = loadRatingHistory();
+      if (!currentRecordId) {
+        currentRecordId = `rec_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      }
+
+      const updatedItem = {
+        id: currentRecordId,
+        time: formatNowTime(),
+        prompt,
+        summary: currentImageSummary || '',
+        score: currentScore,
+        tags,
+        note
+      };
+
+      const existingIdx = records.findIndex((item) => item.id === currentRecordId);
+      if (existingIdx >= 0) {
+        records[existingIdx] = updatedItem;
+      } else {
+        records.unshift(updatedItem);
+      }
+
+      saveRatingHistory(records.slice(0, 30));
+      renderRatingHistory();
+    }
+
+    function loadPromptFromHistory(recordId) {
+      const records = loadRatingHistory();
+      const target = records.find((r) => r.id === recordId);
+      if (!target || !target.prompt) return;
+      promptInput.value = target.prompt;
+      promptInput.focus();
+      updateStatus('已從暫存紀錄載入提示詞', '#0284c7');
+    }
+
+    function clearRatingHistory() {
+      if (!confirm('確定要清除所有暫存的評分紀錄嗎？')) return;
+      localStorage.removeItem(RATING_HISTORY_KEY);
+      currentRecordId = null;
+      renderRatingHistory();
+      updateStatus('已清除暫存評分紀錄', '#64748b');
+    }
+
+    // === 下載圖片 ===
+    function sanitizeFileName(name) {
+      const cleaned = (name || 'ai-image')
+        .replace(/[\\/:*?"<>|]/g, '_')
+        .replace(/\s+/g, '-')
+        .slice(0, 30);
+      return cleaned || 'ai-image';
+    }
+
+    function extensionFromMime(mimeType) {
+      if (!mimeType) return 'png';
+      if (mimeType.includes('jpeg') || mimeType.includes('jpg')) return 'jpg';
+      if (mimeType.includes('webp')) return 'webp';
+      if (mimeType.includes('gif')) return 'gif';
+      return 'png';
+    }
+
+    function downloadGeneratedImage() {
+      const src = generatedImage.getAttribute('src');
+      if (!src) {
+        alert('目前還沒有可下載的圖片，請先生成圖片！');
+        return;
+      }
+
+      const now = new Date();
+      const stamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}-${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}`;
+      const baseName = sanitizeFileName(currentPromptUsed || promptInput.value.trim());
+
+      let ext = 'png';
+      const mimeMatch = src.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,/);
+      if (mimeMatch && mimeMatch[1]) {
+        ext = extensionFromMime(mimeMatch[1]);
+      }
+
+      const fileName = `${baseName}-${stamp}.${ext}`;
+      const link = document.createElement('a');
+      link.href = src;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      updateStatus(`已觸發下載：${fileName}`, '#0284c7');
+    }
+
+    // === Gemini 呼叫封裝 ===
+    async function callGemini(model, body, apiKey) {
+      const endpoint = `${GEMINI_API_BASE}/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+
+      const data = await response.json();
+      if (!response.ok) {
+        const msg = data?.error?.message || `API 請求失敗（HTTP ${response.status}）`;
+        throw new Error(msg);
+      }
+      return data;
+    }
+
+    // 步驟 1：呼叫 Gemini 圖像生成模型，回傳 { base64, mimeType, dataUrl, fallbackText }
+    async function requestGeneratedImage(prompt, apiKey, model) {
+      const data = await callGemini(
+        model,
+        {
+          contents: [
+            {
+              role: 'user',
+              parts: [{ text: prompt }]
+            }
+          ],
+          generationConfig: {
+            responseModalities: ['IMAGE', 'TEXT']
+          }
+        },
+        apiKey
+      );
+
+      const parts = data?.candidates?.[0]?.content?.parts || [];
+      let imagePart = null;
+      let fallbackText = '';
+
+      for (const part of parts) {
+        if (!part || part.thought) continue;
+        const inline = part.inlineData || part.inline_data;
+        if (inline && inline.data) {
+          imagePart = {
+            base64: inline.data,
+            mimeType: inline.mimeType || inline.mime_type || 'image/png'
+          };
+        } else if (typeof part.text === 'string' && part.text.trim()) {
+          fallbackText += part.text.trim() + ' ';
+        }
+      }
+
+      if (!imagePart) {
+        throw new Error('模型未回傳圖片資料，請調整提示詞或檢查所選生圖模型是否支援圖片輸出。');
+      }
+
+      return {
+        ...imagePart,
+        dataUrl: `data:${imagePart.mimeType};base64,${imagePart.base64}`,
+        fallbackText: fallbackText.trim()
+      };
+    }
+
+    // 步驟 2：根據生成的圖片，呼叫多模態模型自動產生繁體中文描述
+    async function generateImageDescription(base64, mimeType, originalPrompt, apiKey, model) {
+      const instruction = [
+        '你是一位圖片描述助手。請用自然、清楚的繁體中文描述這張圖片的主體、動作、場景、色彩與風格，約 2～3 句話，適合直接透過語音朗讀給使用者聽。',
+        '不要使用條列符號、Markdown 或「這張圖片是一張...」以外的冗餘前綴。',
+        originalPrompt ? `（參考使用者原始提示詞：${originalPrompt}）` : ''
+      ].join('\n');
+
+      const data = await callGemini(
+        model,
+        {
+          contents: [
+            {
+              role: 'user',
+              parts: [
+                {
+                  inlineData: {
+                    mimeType,
+                    data: base64
+                  }
+                },
+                { text: instruction }
+              ]
+            }
+          ]
+        },
+        apiKey
+      );
+
+      const parts = data?.candidates?.[0]?.content?.parts || [];
+      const summary = parts
+        .filter((p) => p && !p.thought && typeof p.text === 'string')
+        .map((p) => p.text.trim())
+        .join('')
+        .trim();
+
+      if (!summary) {
+        throw new Error('未能取得圖片描述內容');
+      }
+      return summary;
+    }
+
+    // === Skill 1: 說出想要的圖片 (Speech-to-Text) ===
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (SpeechRecognition) {
       recognition = new SpeechRecognition();
@@ -125,160 +994,281 @@
       recognition.interimResults = true;
       recognition.continuous = false;
 
-      let finalTranscript = '';
-
       recognition.onstart = () => {
-        isListening = true;
-        finalTranscript = '';
-        voiceBtnText.textContent = '聆聽中... (點擊停止)';
-        voiceBtn.classList.replace('bg-sky-50', 'bg-rose-50');
-        voiceBtn.classList.replace('text-sky-700', 'text-rose-700');
-        setStatus('正在聆聽語音...', 'blue');
+        isRecording = true;
+        voiceBtn.textContent = '⏹ 停止錄音';
+        voiceBtn.classList.add('recording');
+        voiceStatus.style.display = 'block';
+        updateStatus('正在聆聽語音描述...', '#0284c7');
       };
 
       recognition.onresult = (event) => {
-        let interim = '';
-        for (let i = event.resultIndex; i < event.results.length; i++) {
+        let finalTranscript = '';
+        let interimTranscript = '';
+        for (let i = 0; i < event.results.length; i++) {
           const transcript = event.results[i][0].transcript;
           if (event.results[i].isFinal) {
             finalTranscript += transcript;
           } else {
-            interim += transcript;
+            interimTranscript += transcript;
           }
         }
-        promptInput.value = finalTranscript || interim;
+        promptInput.value = (finalTranscript || interimTranscript).trim();
       };
 
       recognition.onerror = (event) => {
-        console.error('語音辨識錯誤:', event.error);
-        setStatus(`語音錯誤: ${event.error}`, 'red');
+        console.error('語音辨識錯誤：', event.error);
+        updateStatus('語音辨識發生錯誤，請改用文字輸入', '#ef4444');
       };
 
       recognition.onend = () => {
-        isListening = false;
-        voiceBtnText.textContent = '語音輸入';
-        voiceBtn.classList.replace('bg-rose-50', 'bg-sky-50');
-        voiceBtn.classList.replace('text-rose-700', 'text-sky-700');
+        isRecording = false;
+        voiceBtn.textContent = '🎤 語音輸入';
+        voiceBtn.classList.remove('recording');
+        voiceStatus.style.display = 'none';
+        updateStatus('系統就緒 (Ready)', '#22c55e');
 
-        const text = promptInput.value.trim();
-        if (text && autoGenerateCheckbox.checked) {
-          generateAll();
-        } else {
-          setStatus('系統就緒 (免 API Key)', 'emerald');
+        if (autoGenerateToggle.checked && promptInput.value.trim()) {
+          generateImage();
         }
       };
-    } else {
+    } else if (voiceBtn) {
       voiceBtn.disabled = true;
-      voiceBtnText.textContent = '瀏覽器不支援語音';
+      voiceBtn.title = '此瀏覽器不支援語音辨識';
     }
 
-    voiceBtn.addEventListener('click', () => {
-      if (!recognition) return;
-      if (isListening) {
+    function toggleVoiceInput() {
+      if (!recognition) {
+        alert('您的瀏覽器不支援語音輸入，請使用 Chrome 或 Edge 瀏覽器。');
+        return;
+      }
+      if (isRecording) {
         recognition.stop();
       } else {
+        promptInput.focus();
         recognition.start();
       }
-    });
-
-    // 語音播報 (TTS)
-    function speakText(text) {
-      if (!('speechSynthesis' in window)) return;
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = 'zh-TW';
-      utterance.rate = 1.0;
-      window.speechSynthesis.speak(utterance);
     }
 
-    speakBtn.addEventListener('click', () => {
-      speakText(descriptionText.textContent);
-    });
+    // === Skill 2: 評分互動 (Rating & Feedback) ===
+    function resetRatingUI() {
+      currentScore = null;
+      currentRecordId = null;
+      selectedTags.clear();
+      document.querySelectorAll('.star-btn').forEach((btn) => btn.classList.remove('active'));
+      document.querySelectorAll('.tag-btn').forEach((btn) => btn.classList.remove('selected'));
+      const noteEl = document.getElementById('feedbackNote');
+      if (noteEl) noteEl.value = '';
+      const msgEl = document.getElementById('ratingMessage');
+      if (msgEl) msgEl.textContent = '尚未評分';
+    }
 
-    // 主流程：免 Key 生圖 + 看圖描述 + 語音播報
-    async function generateAll() {
-      const prompt = promptInput.value.trim();
-      if (!prompt) {
-        alert('請先輸入或說出想要的畫面描述！');
+    function rateImage(score) {
+      currentScore = score;
+      document.querySelectorAll('.star-btn').forEach((btn) => {
+        btn.classList.toggle('active', Number(btn.dataset.score) === score);
+      });
+
+      const messages = {
+        1: '收到 1 分回饋，我們會幫你重新調整方向！',
+        2: '收到 2 分回饋，試試看把想要的細節寫得更具體吧。',
+        3: '收到 3 分回饋，還不錯！要不要微調看看？',
+        4: '收到 4 分好評，畫面相當不錯！',
+        5: '太棒了，5 分滿意！這張圖片很符合你的期待。'
+      };
+      document.getElementById('ratingMessage').textContent = messages[score] || `已評分：${score} 分`;
+      syncCurrentRatingRecord();
+    }
+
+    function toggleTag(btn, tagText) {
+      if (selectedTags.has(tagText)) {
+        selectedTags.delete(tagText);
+        btn.classList.remove('selected');
+      } else {
+        selectedTags.add(tagText);
+        btn.classList.add('selected');
+      }
+      syncCurrentRatingRecord();
+    }
+
+    function applyFeedbackToPrompt() {
+      const note = document.getElementById('feedbackNote').value.trim();
+      const parts = [];
+      if (selectedTags.size > 0) parts.push([...selectedTags].join('、'));
+      if (note) parts.push(note);
+
+      if (parts.length === 0) {
+        alert('請先選擇回饋標籤或輸入調整意見！');
         return;
       }
 
-      generateBtn.disabled = true;
-      resultSection.classList.remove('hidden');
-      imageLoader.classList.remove('hidden');
-      imageLoader.classList.add('flex');
-      resultImage.classList.add('hidden');
-      descriptionText.textContent = '正在分析圖片內容...';
-      setStatus('正在生成圖片...', 'amber');
+      syncCurrentRatingRecord();
 
-      const seed = Math.floor(Math.random() * 1000000);
-      const encodedPrompt = encodeURIComponent(prompt);
-      const imageUrl = `https://image.pollinations.ai/prompt/${encodedPrompt}?width=768&height=768&seed=${seed}&nologo=true`;
+      const rawPrompt = promptInput.value.trim();
+      const basePrompt = rawPrompt.split('，調整方向：')[0];
+      promptInput.value = basePrompt
+        ? `${basePrompt}，調整方向：${parts.join('，')}`
+        : parts.join('，');
 
-      // 載入圖片
-      resultImage.onload = async () => {
-        imageLoader.classList.add('hidden');
-        imageLoader.classList.remove('flex');
-        resultImage.classList.remove('hidden');
-        generateBtn.disabled = false;
-        setStatus('圖片生成完成，正在產生描述...', 'blue');
-
-        await describeAndSpeak(prompt, imageUrl);
-      };
-
-      resultImage.onerror = () => {
-        imageLoader.classList.add('hidden');
-        imageLoader.classList.remove('flex');
-        generateBtn.disabled = false;
-        setStatus('圖片生成失敗，請重試', 'red');
-        descriptionText.textContent = '圖片載入失敗，請再點一次「開始生成圖片」。';
-      };
-
-      resultImage.src = imageUrl;
+      document.getElementById('ratingMessage').textContent = '已將調整意見帶入上方提示詞欄位！';
+      promptInput.focus();
     }
 
-    // 免 Key 產生圖片描述並語音播報
-    async function describeAndSpeak(prompt, imageUrl) {
-      try {
-        const res = await fetch('https://text.pollinations.ai/', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            messages: [
-              {
-                role: 'user',
-                content: [
-                  {
-                    type: 'text',
-                    text: `請用繁體中文、溫和生動的語氣，用兩到三句話描述這張圖片的畫面細節（原始提示詞為：「${prompt}」）。`
-                  },
-                  {
-                    type: 'image_url',
-                    image_url: { url: imageUrl }
-                  }
-                ]
-              }
-            ],
-            model: 'openai'
-          })
-        });
+    // === Skill 3: 說出這張圖片 (Text-to-Speech) ===
+    function buildImageNarrationText() {
+      if (currentImageSummary) return currentImageSummary;
+      const prompt = promptInput.value.trim();
+      if (prompt) {
+        return `這張圖片是根據你的描述「${prompt}」所生成的畫面。`;
+      }
+      return '這是一張剛生成的圖片。';
+    }
 
-        if (!res.ok) throw new Error('描述服務暫時無回應');
-        const desc = await res.text();
-        const cleanDesc = desc.trim() || `這是一張根據「${prompt}」所生成的 AI 圖像，畫面生動呈現了你描述的場景。`;
-        descriptionText.textContent = cleanDesc;
-        setStatus('完成！已自動播報', 'emerald');
-        speakText(cleanDesc);
+    function stopSpeakingImage() {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+      isSpeaking = false;
+      if (speakBtn) speakBtn.textContent = '🔊 說出這張圖片';
+    }
+
+    function speakImageText(text, { silentIfUnsupported = false } = {}) {
+      if (!('speechSynthesis' in window)) {
+        if (!silentIfUnsupported) {
+          alert('您的瀏覽器不支援語音朗讀功能。');
+        }
+        return false;
+      }
+      if (!text || !text.trim()) {
+        if (!silentIfUnsupported) {
+          alert('目前還沒有可朗讀的描述內容！');
+        }
+        return false;
+      }
+
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text.trim());
+      utterance.lang = 'zh-TW';
+      utterance.rate = 1.0;
+      utterance.pitch = 1.0;
+
+      utterance.onstart = () => {
+        isSpeaking = true;
+        if (speakBtn) speakBtn.textContent = '⏹ 停止朗讀';
+        updateStatus('正在語音說明這張圖片...', '#0e7490');
+      };
+
+      utterance.onend = () => {
+        isSpeaking = false;
+        if (speakBtn) speakBtn.textContent = '🔊 說出這張圖片';
+        updateStatus('圖片與描述已完成！可語音播報或評分', '#22c55e');
+      };
+
+      utterance.onerror = () => {
+        isSpeaking = false;
+        if (speakBtn) speakBtn.textContent = '🔊 說出這張圖片';
+      };
+
+      window.speechSynthesis.speak(utterance);
+      return true;
+    }
+
+    function toggleSpeakImage() {
+      if (!('speechSynthesis' in window)) {
+        alert('您的瀏覽器不支援語音朗讀功能。');
+        return;
+      }
+      if (!generatedImage.getAttribute('src')) {
+        alert('目前還沒有可朗讀的圖片，請先生成圖片！');
+        return;
+      }
+      if (isSpeaking) {
+        stopSpeakingImage();
+        return;
+      }
+
+      speakImageText(buildImageNarrationText());
+    }
+
+    // === 生圖 + 自動描述 + 視需要自動朗讀主流程 ===
+    async function generateImage() {
+      if (isRecording && recognition) {
+        recognition.stop();
+      }
+      stopSpeakingImage();
+
+      const apiKey = apiKeyInput.value.trim();
+      if (!apiKey) {
+        alert('請先輸入你的 Gemini API Key！');
+        apiKeyInput.focus();
+        return;
+      }
+
+      const prompt = promptInput.value.trim();
+      if (!prompt) {
+        alert('請先說出或輸入你想生成的圖片描述！');
+        promptInput.focus();
+        return;
+      }
+
+      const imageModel = imageModelInput.value.trim() || 'gemini-3.1-flash-image';
+      const captionModel = captionModelInput.value.trim() || 'gemini-2.5-flash';
+
+      generateBtn.disabled = true;
+      currentPromptUsed = prompt;
+      currentImageSummary = '';
+      updateStatus('正在呼叫 Gemini 生成圖片...', '#f59e0b');
+
+      try {
+        // 1. 生成圖片
+        const imageResult = await requestGeneratedImage(prompt, apiKey, imageModel);
+        generatedImage.src = imageResult.dataUrl;
+        resultContainer.style.display = 'block';
+        ratingBox.style.display = 'block';
+        resetRatingUI();
+        renderRatingHistory();
+
+        // 2. 自動產生圖片描述並存入 currentImageSummary
+        imageSummaryText.textContent = '正在分析圖片內容並產生描述...';
+        updateStatus('圖片已生成，正在自動產生描述...', '#0284c7');
+
+        try {
+          const summary = await generateImageDescription(
+            imageResult.base64,
+            imageResult.mimeType,
+            prompt,
+            apiKey,
+            captionModel
+          );
+          currentImageSummary = summary;
+          imageSummaryText.textContent = currentImageSummary;
+        } catch (captionErr) {
+          console.error('產生圖片描述失敗：', captionErr);
+          currentImageSummary =
+            imageResult.fallbackText || `這張圖片是根據你的描述「${prompt}」所生成的畫面。`;
+          imageSummaryText.textContent = `${currentImageSummary}（描述自動生成失敗，已使用備用說明）`;
+        }
+
+        // 3. 若勾選「產生描述後自動朗讀」，立即語音播報
+        const shouldAutoSpeak = Boolean(autoSpeakToggle && autoSpeakToggle.checked);
+        const startedSpeaking = shouldAutoSpeak
+          ? speakImageText(currentImageSummary, { silentIfUnsupported: true })
+          : false;
+
+        if (!startedSpeaking) {
+          updateStatus('圖片與描述已完成！可語音播報、下載或評分', '#22c55e');
+        }
       } catch (err) {
-        // 若免費文字 API 忙碌，使用流暢的備援描述並正常播報
-        const fallbackDesc = `這是一張為你生成的「${prompt}」畫面，色彩與光影都呈現出你所描述的氛圍。`;
-        descriptionText.textContent = fallbackDesc;
-        setStatus('完成！已自動播報', 'emerald');
-        speakText(fallbackDesc);
+        console.error(err);
+        updateStatus(`生成失敗：${err.message}`, '#ef4444');
+        alert(`生成失敗：${err.message}`);
+      } finally {
+        generateBtn.disabled = false;
       }
     }
 
-    generateBtn.addEventListener('click', generateAll);
+    // 頁面載入時先渲染既有暫存評分紀錄
+    renderRatingHistory();
   </script>
 </body>
 </html>
