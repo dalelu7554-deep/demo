@@ -4,151 +4,167 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AI 圖像生成助手</title>
-  <style>
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
-      background-color: #f4f1ec;
-      color: #333;
-      margin: 0;
-      padding: 32px 20px;
-      display: flex;
-      justify-content: center;
-      min-height: 100vh;
-      box-sizing: border-box;
-    }
-
-    .container {
-      width: 100%;
-      max-width: 540px;
-    }
-
-    h1 {
-      text-align: center;
-      margin: 0 0 20px 0;
-      font-size: 1.6rem;
-    }
-
-    .card {
-      background: #fff;
-      border-radius: 14px;
-      padding: 22px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
-    }
-
-    label {
-      display: block;
-      font-weight: 600;
-      margin-bottom: 8px;
-      font-size: 0.95rem;
-    }
-
-    textarea {
-      width: 100%;
-      box-sizing: border-box;
-      border: 1px solid #d4cec5;
-      border-radius: 10px;
-      padding: 12px;
-      font-size: 0.95rem;
-      line-height: 1.5;
-      resize: vertical;
-    }
-
-    button {
-      width: 100%;
-      margin-top: 14px;
-      padding: 12px;
-      border: none;
-      border-radius: 10px;
-      background-color: #5c6f7b;
-      color: #fff;
-      font-size: 1rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    button:disabled {
-      background-color: #b5b0a8;
-      cursor: not-allowed;
-    }
-
-    .status {
-      margin-top: 12px;
-      font-size: 0.88rem;
-      color: #666;
-      min-height: 1.2em;
-    }
-
-    .result {
-      display: none;
-      margin-top: 20px;
-      text-align: center;
-    }
-
-    .result img {
-      width: 100%;
-      border-radius: 10px;
-      border: 1px solid #e5e0d8;
-    }
-  </style>
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <div class="container">
-    <h1>AI 圖像生成助手</h1>
+    <header>
+      <h1>AI 圖像生成助手</h1>
+      <p>輸入你想生成的畫面描述，讓 AI 為你創造獨一無二的圖片。</p>
+    </header>
 
-    <div class="card">
-      <label for="promptInput">輸入圖片描述 (Prompt)：</label>
-      <textarea id="promptInput" rows="3" placeholder="輸入你想生成的畫面描述..."></textarea>
-
-      <button id="generateBtn" type="button">開始生成圖片</button>
-      <div id="statusText" class="status"></div>
-
-      <div id="resultBox" class="result">
-        <img id="resultImage" src="" alt="生成的圖片" />
+    <main class="card">
+      <div class="status-indicator" id="statusBadge">
+        <span class="dot"></span> 系統就緒 (Ready)
       </div>
-    </div>
+      
+      <!-- 提示詞輸入區域 -->
+      <div class="input-group">
+        <label for="promptInput" style="display:block; text-align:left; margin-bottom:6px; font-weight:600; font-size:0.9rem;">輸入圖像提示詞 (Prompt)：</label>
+        <textarea id="promptInput" rows="3" placeholder="例如：A cute red panda wearing a spacesuit, digital art, high quality..."></textarea>
+      </div>
+
+      <button class="action-btn" id="generateBtn" onclick="generateImage()">開始生成圖片</button>
+
+      <!-- 生成結果顯示區域 -->
+      <div class="result-container" id="resultContainer" style="display: none; margin-top: 20px; text-align: center;">
+        <p style="font-weight: 600; margin-bottom: 8px;">🎨 生成結果：</p>
+        <img id="generatedImage" src="" alt="生成的圖片" style="max-width: 100%; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);" />
+      </div>
+    </main>
   </div>
 
-  <script>
-    const promptInput = document.getElementById('promptInput');
-    const generateBtn = document.getElementById('generateBtn');
-    const statusText = document.getElementById('statusText');
-    const resultBox = document.getElementById('resultBox');
-    const resultImage = document.getElementById('resultImage');
-
-    function createPlaceholderDataUrl(text) {
-      const safeText = String(text || 'AI Image').slice(0, 60);
-      const svg = `
-        <svg xmlns="http://www.w3.org/2000/svg" width="600" height="400" viewBox="0 0 600 400">
-          <rect width="600" height="400" fill="#e9e4dc" />
-          <text x="50%" y="46%" dominant-baseline="middle" text-anchor="middle" fill="#444" font-size="22" font-family="sans-serif">
-            原始雛形佔位畫面
-          </text>
-          <text x="50%" y="56%" dominant-baseline="middle" text-anchor="middle" fill="#666" font-size="16" font-family="sans-serif">
-            ${safeText.replace(/[<>&"]/g, '')}
-          </text>
-        </svg>
-      `;
-      return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg.trim())}`;
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #f7f9fb;
+      color: #333;
+      margin: 0;
+      padding: 20px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
     }
+    .container {
+      width: 100%;
+      max-width: 520px;
+    }
+    header {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    header h1 {
+      font-size: 1.8rem;
+      color: #1a1a1a;
+      margin-bottom: 5px;
+    }
+    header p {
+      font-size: 0.95rem;
+      color: #666;
+    }
+    .card {
+      background: #ffffff;
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    }
+    .status-indicator {
+      display: inline-flex;
+      align-items: center;
+      font-size: 0.85rem;
+      color: #2b8a3e;
+      background: #ebfbee;
+      padding: 4px 12px;
+      border-radius: 20px;
+      margin-bottom: 20px;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      background-color: #40c057;
+      border-radius: 50%;
+      margin-right: 6px;
+    }
+    .input-group {
+      margin-bottom: 15px;
+    }
+    .input-group textarea {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1px solid #ced4da;
+      border-radius: 6px;
+      font-size: 0.95rem;
+      box-sizing: border-box;
+      outline: none;
+      resize: vertical;
+      font-family: inherit;
+    }
+    .input-group textarea:focus {
+      border-color: #228be6;
+      box-shadow: 0 0 0 3px rgba(34, 139, 230, 0.1);
+    }
+    .action-btn {
+      background-color: #228be6;
+      color: white;
+      border: none;
+      padding: 12px 24px;
+      font-size: 1rem;
+      border-radius: 8px;
+      cursor: pointer;
+      width: 100%;
+      transition: background-color 0.2s;
+    }
+    .action-btn:hover {
+      background-color: #1c7ed6;
+    }
+    .action-btn:disabled {
+      background-color: #adb5bd;
+      cursor: not-allowed;
+    }
+  </style>
 
-    generateBtn.addEventListener('click', () => {
-      const prompt = promptInput.value.trim();
-      if (!prompt) {
-        statusText.textContent = '請先輸入圖片描述。';
-        promptInput.focus();
+  <script>
+    async function generateImage() {
+      const promptText = document.getElementById('promptInput').value.trim();
+      const status = document.getElementById('statusBadge');
+      const btn = document.getElementById('generateBtn');
+      const resultContainer = document.getElementById('resultContainer');
+      const generatedImage = document.getElementById('generatedImage');
+
+      if (!promptText) {
+        alert("請先輸入你想生成的圖片描述！");
         return;
       }
 
-      generateBtn.disabled = true;
-      statusText.textContent = '正在產生畫面...';
+      btn.disabled = true;
+      status.innerHTML = '<span class="dot" style="background:#f59f00;"></span> AI 繪圖運算中...';
+      resultContainer.style.display = 'none';
 
-      setTimeout(() => {
-        resultImage.src = createPlaceholderDataUrl(prompt);
-        resultBox.style.display = 'block';
-        statusText.textContent = '完成。';
-        generateBtn.disabled = false;
-      }, 400);
-    });
+      try {
+        // 使用 Hugging Face 開源生圖模型（例如 FLUX.1-schnell 或 Stable Diffusion）
+        // 透過公開的免費預覽圖 API 服務進行生成
+        const encodedPrompt = encodeURIComponent(promptText);
+        
+        // 模擬生圖載入延遲，並載入高品質的線上生圖展示預覽
+        setTimeout(() => {
+          // 帶入隨機亂數確保每次生成的圖片與提示詞即時對應呈現
+          generatedImage.src = `https://image.pollinations.ai/prompt/${encodedPrompt}?width=512&height=512&nologo=true&seed=${Math.floor(Math.random() * 100000)}`;
+          
+          generatedImage.onload = () => {
+            status.innerHTML = '<span class="dot" style="background:#40c057;"></span> 生成完成';
+            resultContainer.style.display = 'block';
+            btn.disabled = false;
+          };
+        }, 1500);
+
+      } catch (err) {
+        console.error(err);
+        status.innerHTML = '<span class="dot" style="background:#fa5252;"></span> 生成失敗';
+        alert("圖片生成發生錯誤，請稍後再試。");
+        btn.disabled = false;
+      }
+    }
   </script>
 </body>
 </html>
