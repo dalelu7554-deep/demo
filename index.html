@@ -611,7 +611,7 @@
   <script>
     const AUTO_SPEAK_KEY = 'fused_image_assistant_auto_speak';
     const RATING_HISTORY_KEY = 'fused_image_assistant_rating_history';
-    const IMAGE_API_ENDPOINT = '/api/generate-image';
+    const IMAGE_API_ENDPOINT = '/api/generate';
 
     const promptInput = document.getElementById('promptInput');
     const voiceBtn = document.getElementById('voiceBtn');
@@ -661,6 +661,8 @@
     let currentRecordId = null;
     let currentStyleKey = 'morandi';
     let variationCounter = 0;
+    let currentImageBlob = null;
+    let currentObjectUrl = null;
     const selectedTags = new Set();
 
     if (autoSpeakToggle) {
@@ -682,10 +684,13 @@
       document.querySelectorAll('.style-pill').forEach((el) => el.classList.toggle('active', el === btn));
     }
 
-    function buildComposedPrompt(rawPrompt, styleKey) {
+    // === 真實 AI 生圖 API 呼叫（相容二進位圖片 Blob 與 JSON 回應） ===
+    function buildComposedPrompt(rawPrompt, styleKey, variation = 0) {
       const preset = STYLE_PRESETS[styleKey] || STYLE_PRESETS.morandi;
-      if (!preset.promptHint) return rawPrompt;
-      return `${rawPrompt}, ${preset.promptHint}`;
+      const parts = [rawPrompt];
+      if (preset.promptHint) parts.push(preset.promptHint);
+      if (variation > 0) parts.push(`variation ${variation}, distinct angle and composition`);
+      return parts.join(', ');
     }
 
     function buildDefaultSummary(rawPrompt, styleKey) {
@@ -701,40 +706,73 @@
 
     async function requestGeneratedImage({ rawPrompt, styleKey, variation }) {
       const preset = STYLE_PRESETS[styleKey] || STYLE_PRESETS.morandi;
-      const composedPrompt = buildComposedPrompt(rawPrompt, styleKey);
+      const composedPrompt = buildComposedPrompt(rawPrompt, styleKey, variation);
 
       const response = await fetch(IMAGE_API_ENDPOINT, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          prompt: rawPrompt,
-          composedPrompt,
+          prompt: composedPrompt,
+          rawPrompt,
           style: styleKey,
           styleLabel: preset.label,
           variation
         })
       });
 
-      const contentType = response.headers.get('content-type') || '';
-      const data = contentType.includes('application/json') ? await response.json() : {};
+      const contentType = (response.headers.get('content-type') || '').toLowerCase();
 
       if (!response.ok) {
-        throw new Error(data.error || data.message || `生圖請求失敗（HTTP ${response.status}）`);
+        let errMessage = `生圖請求失敗（HTTP ${response.status}）`;
+        if (contentType.includes('application/json')) {
+          const errData = await response.json().catch(() => ({}));
+          errMessage = errData.detail || errData.error || errData.message || errMessage;
+        } else {
+          const errText = await response.text().catch(() => '');
+          if (errText.trim()) errMessage = `${errMessage}：${errText.trim().slice(0, 120)}`;
+        }
+        throw new Error(errMessage);
       }
 
-      const imageUrl =
-        data.imageUrl ||
-        data.image ||
-        (data.base64 ? `data:${data.mimeType || 'image/png'};base64,${data.base64}` : '');
+      if (contentType.includes('application/json')) {
+        const data = await response.json();
+        const imageUrl =
+          data.imageUrl ||
+          data.image ||
+          (data.base64 ? `data:${data.mimeType || 'image/png'};base64,${data.base64}` : '');
 
-      if (!imageUrl) {
-        throw new Error('後端未回傳可用的圖片網址或影像資料');
+        if (!imageUrl) {
+          throw new Error('後端未回傳可用的圖片網址或影像資料');
+        }
+
+        currentImageBlob = null;
+        if (currentObjectUrl) {
+          URL.revokeObjectURL(currentObjectUrl);
+          currentObjectUrl = null;
+        }
+
+        return {
+          imageUrl,
+          description: data.description || data.caption || buildDefaultSummary(rawPrompt, styleKey),
+          providerLabel: data.providerLabel || `FLUX.1-schnell ・ ${preset.label}`
+        };
       }
+
+      const blob = await response.blob();
+      if (!blob || blob.size === 0) {
+        throw new Error('後端回傳空白圖片資料');
+      }
+
+      currentImageBlob = blob;
+      if (currentObjectUrl) {
+        URL.revokeObjectURL(currentObjectUrl);
+      }
+      currentObjectUrl = URL.createObjectURL(blob);
 
       return {
-        imageUrl,
-        description: data.description || data.caption || buildDefaultSummary(rawPrompt, styleKey),
-        providerLabel: data.providerLabel || `AI 生圖 ・ ${preset.label}`
+        imageUrl: currentObjectUrl,
+        description: buildDefaultSummary(rawPrompt, styleKey),
+        providerLabel: `FLUX.1-schnell ・ ${preset.label}`
       };
     }
 
@@ -987,7 +1025,7 @@
 
     async function downloadGeneratedImage() {
       const src = generatedImage.getAttribute('src');
-      if (!src) {
+      if (!src && !currentImageBlob) {
         alert('目前還沒有可下載的圖片！');
         return;
       }
@@ -997,15 +1035,20 @@
         .slice(0, 28) || 'ai-image';
 
       try {
-        let downloadHref = src;
-        let objectUrl = '';
+        let downloadHref = '';
+        let tempObjectUrl = '';
 
-        if (!src.startsWith('data:') && !src.startsWith('blob:')) {
+        if (currentImageBlob) {
+          tempObjectUrl = URL.createObjectURL(currentImageBlob);
+          downloadHref = tempObjectUrl;
+        } else if (src.startsWith('data:') || src.startsWith('blob:')) {
+          downloadHref = src;
+        } else {
           const imgRes = await fetch(src);
           if (!imgRes.ok) throw new Error('無法取得圖片檔案');
           const blob = await imgRes.blob();
-          objectUrl = URL.createObjectURL(blob);
-          downloadHref = objectUrl;
+          tempObjectUrl = URL.createObjectURL(blob);
+          downloadHref = tempObjectUrl;
         }
 
         const link = document.createElement('a');
@@ -1015,8 +1058,8 @@
         link.click();
         document.body.removeChild(link);
 
-        if (objectUrl) {
-          setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+        if (tempObjectUrl) {
+          setTimeout(() => URL.revokeObjectURL(tempObjectUrl), 1000);
         }
       } catch (err) {
         alert(`下載失敗：${err.message}`);
@@ -1050,6 +1093,7 @@
         });
 
         generatedImage.src = result.imageUrl;
+        generatedImage.alt = rawPrompt;
         resultContainer.style.display = 'block';
         resetRatingUI();
         renderRatingHistory();
