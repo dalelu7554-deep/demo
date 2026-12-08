@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI 圖像生成助手（莫蘭迪質感版｜OpenAI Images API）</title>
+  <title>AI 圖像生成助手（莫蘭迪質感版｜OpenAI 生圖）</title>
   <style>
     :root {
       --bg-page: #eae4dc;
@@ -328,17 +328,30 @@
       color: var(--accent-sage);
     }
 
-    .source-badge.fallback {
-      border-color: var(--accent-ochre-border);
-      background: var(--accent-ochre-bg);
-      color: var(--accent-ochre);
+    .source-badge.error {
+      border-color: var(--accent-rose-border);
+      background: var(--accent-rose-bg);
+      color: var(--accent-rose-danger);
     }
 
     .result-container img {
+      display: none;
       width: 100%;
       border-radius: 12px;
       border: 1px solid var(--border-light);
       box-shadow: 0 8px 20px rgba(62, 58, 54, 0.08);
+    }
+
+    .error-notice {
+      display: none;
+      padding: 16px;
+      background: var(--accent-rose-bg);
+      border: 1px solid var(--accent-rose-border);
+      color: var(--accent-rose-danger);
+      border-radius: 12px;
+      font-size: 0.9rem;
+      line-height: 1.5;
+      text-align: left;
     }
 
     .caption-box {
@@ -509,7 +522,7 @@
   <div class="container">
     <header>
       <h1>AI 圖像生成助手</h1>
-      <p>語音或文字輸入 → OpenAI Images API 生圖 → 自動描述與語音播報</p>
+      <p>語音或文字輸入 → OpenAI 生圖 → 自動描述與語音播報</p>
     </header>
 
     <main class="card">
@@ -541,7 +554,7 @@
           />
         </div>
         <p class="api-hint">
-          呼叫 <code>https://api.openai.com/v1/images/generations</code> 生成圖片；若未填寫金鑰或發生錯誤，會自動以本機莫蘭迪插畫保底顯示。
+          直接呼叫 OpenAI Images API 產生圖片，不使用本機中文卡片。請輸入有效的 OpenAI API Key 後再點擊生成。
         </p>
       </section>
 
@@ -586,7 +599,7 @@
 
       <div class="loading-box" id="loadingBox" role="status" aria-live="polite">
         <div class="loading-spinner"></div>
-        <p id="loadingText">正在呼叫 OpenAI Images API 繪製畫面，請稍候...</p>
+        <p id="loadingText">正在呼叫 OpenAI Images API 生成圖片，請稍候...</p>
       </div>
 
       <div class="result-container" id="resultContainer">
@@ -594,6 +607,8 @@
           <p style="font-weight: 600; margin: 0;">🎨 生成結果：</p>
           <span class="source-badge" id="sourceBadge">✨ OpenAI 圖像生成</span>
         </div>
+
+        <div class="error-notice" id="errorNotice"></div>
         <img id="generatedImage" src="" alt="生成的圖片" />
 
         <div class="caption-box" id="captionBox">
@@ -671,6 +686,7 @@
     const loadingBox = document.getElementById('loadingBox');
     const loadingText = document.getElementById('loadingText');
     const sourceBadge = document.getElementById('sourceBadge');
+    const errorNotice = document.getElementById('errorNotice');
     const generatedImage = document.getElementById('generatedImage');
     const imageSummaryText = document.getElementById('imageSummaryText');
     const ratingBox = document.getElementById('ratingBox');
@@ -777,105 +793,28 @@
       throw new Error('OpenAI 回應中缺少圖片資料');
     }
 
-    function hashString(str) {
-      let h = 2166136261;
-      for (let i = 0; i < str.length; i++) {
-        h ^= str.charCodeAt(i);
-        h = Math.imul(h, 16777619);
+    function showErrorResult(rawPrompt, reason) {
+      if (currentObjectUrl) {
+        URL.revokeObjectURL(currentObjectUrl);
+        currentObjectUrl = null;
       }
-      return h >>> 0;
-    }
+      generatedImage.removeAttribute('src');
+      generatedImage.style.display = 'none';
 
-    function renderLocalCatMoonCanvas(prompt) {
-      const canvas = document.createElement('canvas');
-      canvas.width = 768;
-      canvas.height = 512;
-      const ctx = canvas.getContext('2d');
-      const seed = hashString(prompt);
-
-      const sky = ctx.createLinearGradient(0, 0, 0, canvas.height);
-      sky.addColorStop(0, '#364152');
-      sky.addColorStop(0.68, '#5a6a7b');
-      sky.addColorStop(1, '#9ca7aa');
-      ctx.fillStyle = sky;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-      for (let i = 0; i < 45; i++) {
-        const sx = ((seed * (i + 7) * 1103515245 + 12345) >>> 0) % canvas.width;
-        const sy = ((seed * (i + 13) * 1664525 + 1013904223) >>> 0) % (canvas.height * 0.65);
-        ctx.fillStyle = 'rgba(246, 237, 206, 0.85)';
-        ctx.beginPath();
-        ctx.arc(sx, sy, (i % 3) + 1.2, 0, Math.PI * 2);
-        ctx.fill();
+      if (errorNotice) {
+        errorNotice.style.display = 'block';
+        errorNotice.textContent = `無法取得圖片：${reason}`;
+      }
+      if (sourceBadge) {
+        sourceBadge.textContent = '⚠️ 未生成圖片';
+        sourceBadge.classList.add('error');
       }
 
-      const moonX = 575;
-      const moonY = 128;
-      const glow = ctx.createRadialGradient(moonX, moonY, 16, moonX, moonY, 120);
-      glow.addColorStop(0, 'rgba(247, 238, 205, 0.55)');
-      glow.addColorStop(1, 'rgba(247, 238, 205, 0)');
-      ctx.fillStyle = glow;
-      ctx.beginPath();
-      ctx.arc(moonX, moonY, 120, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = '#f3e7c4';
-      ctx.beginPath();
-      ctx.arc(moonX, moonY, 52, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = '#4a5866';
-      ctx.beginPath();
-      ctx.moveTo(0, 355);
-      ctx.quadraticCurveTo(210, 275, 420, 345);
-      ctx.quadraticCurveTo(610, 395, canvas.width, 315);
-      ctx.lineTo(canvas.width, canvas.height);
-      ctx.lineTo(0, canvas.height);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.fillStyle = '#38434d';
-      ctx.beginPath();
-      ctx.moveTo(0, 395);
-      ctx.quadraticCurveTo(240, 340, 490, 392);
-      ctx.quadraticCurveTo(650, 425, canvas.width, 385);
-      ctx.lineTo(canvas.width, canvas.height);
-      ctx.lineTo(0, canvas.height);
-      ctx.closePath();
-      ctx.fill();
-
-      const catX = 245;
-      const catY = 392;
-      ctx.fillStyle = '#262b30';
-      ctx.beginPath();
-      ctx.ellipse(catX, catY - 22, 26, 36, -0.15, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.save();
-      ctx.translate(catX + 6, catY - 62);
-      ctx.rotate(0.22);
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 22, 19, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.moveTo(-16, -8); ctx.lineTo(-20, -27); ctx.lineTo(-5, -16);
-      ctx.moveTo(6, -16); ctx.lineTo(18, -28); ctx.lineTo(18, -8);
-      ctx.fill();
-      ctx.fillStyle = '#f3e7c4';
-      ctx.beginPath();
-      ctx.arc(8, -2, 2.6, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-
-      ctx.strokeStyle = '#262b30';
-      ctx.lineWidth = 8;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(catX - 20, catY - 8);
-      ctx.bezierCurveTo(catX - 62, catY - 12, catX - 68, catY - 58, catX - 42, catY - 72);
-      ctx.stroke();
-
-      return canvas.toDataURL('image/png');
+      currentImageSummary = `針對「${rawPrompt}」尚未成功產生圖片（原因：${reason}）。請確認已填入有效的 OpenAI API Key 與可用額度後再試一次。`;
+      imageSummaryText.textContent = currentImageSummary;
+      ratingBox.style.display = 'none';
+      resultContainer.style.display = 'block';
+      updateStatus('圖片未生成，請檢查 API 設定', '#a85e5e');
     }
 
     async function generateImage() {
@@ -898,73 +837,60 @@
       if (retryBtn) retryBtn.disabled = true;
       currentPromptUsed = rawPrompt;
 
+      if (!apiKey) {
+        showErrorResult(rawPrompt, '尚未輸入 OpenAI API Key');
+        generateBtn.disabled = false;
+        if (retryBtn) retryBtn.disabled = false;
+        return;
+      }
+
       if (loadingBox) loadingBox.style.display = 'block';
-      if (loadingText) {
-        loadingText.textContent = apiKey
-          ? `正在呼叫 OpenAI (${model}) 生成畫面，請稍候...`
-          : '未輸入 OpenAI API Key，正在產生本機保底插畫...';
-      }
-      updateStatus('圖像生成中...', '#c5a06b');
+      if (loadingText) loadingText.textContent = `正在呼叫 OpenAI (${model}) 生成圖片，請稍候...`;
+      updateStatus('OpenAI 圖片生成中...', '#c5a06b');
 
-      let mode = 'fallback';
-      let imageSrc = '';
-      let isObjectUrl = false;
-      let reason = '';
+      try {
+        const result = await generateWithOpenAi(finalPrompt, apiKey, model);
 
-      if (apiKey) {
-        try {
-          const result = await generateWithOpenAi(finalPrompt, apiKey, model);
-          imageSrc = result.src;
-          isObjectUrl = result.isObjectUrl;
-          mode = 'openai';
-        } catch (err) {
-          reason = err?.message || 'API 呼叫失敗';
-          console.warn('OpenAI 生圖失敗，改用本機插畫保底：', err);
+        if (currentObjectUrl) {
+          URL.revokeObjectURL(currentObjectUrl);
+          currentObjectUrl = null;
         }
-      } else {
-        reason = '尚未輸入 OpenAI API Key';
+        if (result.isObjectUrl) {
+          currentObjectUrl = result.src;
+        }
+
+        if (errorNotice) {
+          errorNotice.style.display = 'none';
+          errorNotice.textContent = '';
+        }
+        generatedImage.src = result.src;
+        generatedImage.style.display = 'block';
+        resultContainer.style.display = 'block';
+        ratingBox.style.display = 'block';
+        resetRatingUI();
+        renderRatingHistory();
+
+        if (sourceBadge) {
+          sourceBadge.textContent = `✨ OpenAI (${model}) ・ ${preset.label}`;
+          sourceBadge.classList.remove('error');
+        }
+
+        currentImageSummary = `這張圖片已透過 OpenAI ${model} 根據「${rawPrompt}」與「${preset.label}」風格生成。`;
+        imageSummaryText.textContent = currentImageSummary;
+
+        if (autoSpeakToggle && autoSpeakToggle.checked) {
+          speakImageText(currentImageSummary, { silentIfUnsupported: true });
+        }
+        updateStatus('OpenAI 圖片生成完成！', '#7b9683');
+      } catch (err) {
+        const msg = err?.message || '呼叫 OpenAI API 失敗';
+        console.error('OpenAI 生圖失敗：', err);
+        showErrorResult(rawPrompt, msg);
+      } finally {
+        if (loadingBox) loadingBox.style.display = 'none';
+        generateBtn.disabled = false;
+        if (retryBtn) retryBtn.disabled = false;
       }
-
-      if (mode !== 'openai') {
-        imageSrc = renderLocalCatMoonCanvas(rawPrompt);
-        isObjectUrl = false;
-      }
-
-      if (currentObjectUrl) {
-        URL.revokeObjectURL(currentObjectUrl);
-        currentObjectUrl = null;
-      }
-      if (isObjectUrl) currentObjectUrl = imageSrc;
-
-      generatedImage.src = imageSrc;
-      resultContainer.style.display = 'block';
-      ratingBox.style.display = 'block';
-      resetRatingUI();
-      renderRatingHistory();
-
-      if (sourceBadge) {
-        sourceBadge.textContent = mode === 'openai'
-          ? `✨ OpenAI (${model}) ・ ${preset.label}`
-          : '🖼️ 本機插畫保底';
-        sourceBadge.classList.toggle('fallback', mode !== 'openai');
-      }
-
-      currentImageSummary = mode === 'openai'
-        ? `這張圖片已透過 OpenAI ${model} 根據「${rawPrompt}」與「${preset.label}」風格生成。`
-        : `目前以本機插畫保底呈現「${rawPrompt}」畫面（${reason}）。填入有效的 OpenAI API Key 即可直接由 OpenAI 生成圖片。`;
-      imageSummaryText.textContent = currentImageSummary;
-
-      if (autoSpeakToggle && autoSpeakToggle.checked) {
-        speakImageText(currentImageSummary, { silentIfUnsupported: true });
-      }
-      updateStatus(
-        mode === 'openai' ? 'OpenAI 圖片生成完成！' : '已顯示本機保底插畫',
-        mode === 'openai' ? '#7b9683' : '#c5a06b'
-      );
-
-      if (loadingBox) loadingBox.style.display = 'none';
-      generateBtn.disabled = false;
-      if (retryBtn) retryBtn.disabled = false;
     }
 
     // === 語音、評分、下載與暫存紀錄 ===
@@ -977,3 +903,147 @@
     }
 
     function saveRatingHistory(records) {
+      try { localStorage.setItem(RATING_HISTORY_KEY, JSON.stringify(records)); } catch {}
+    }
+
+    function formatNowTime() {
+      const now = new Date();
+      const p = (n) => String(n).padStart(2, '0');
+      return `${now.getFullYear()}/${p(now.getMonth() + 1)}/${p(now.getDate())} ${p(now.getHours())}:${p(now.getMinutes())}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/&/g, '&').replace(/</g, '<').replace(/>/g, '>').replace(/"/g, '"');
+    }
+
+    function renderRatingHistory() {
+      const records = loadRatingHistory();
+      if (!historyList) return;
+      if (records.length === 0) {
+        historyList.innerHTML = '<p style="font-size:0.84rem;color:#7c746c;text-align:center;">目前尚無暫存的評分紀錄</p>';
+        return;
+      }
+      historyList.innerHTML = records.map((rec) => `
+        <div class="history-item">
+          <div><strong>${escapeHtml(rec.score ? `${rec.score} / 5 分` : '未評分')}</strong> ・ <span style="color:#7c746c;font-size:0.78rem;">${escapeHtml(rec.time || '')}</span></div>
+          <div style="margin-top:4px;font-weight:600;">${escapeHtml(rec.prompt || '')}</div>
+          ${(rec.tags?.length || rec.note) ? `<div style="color:#7c746c;font-size:0.8rem;margin-top:2px;">${escapeHtml([rec.tags?.length ? `標籤：${rec.tags.join('、')}` : '', rec.note ? `補充：${rec.note}` : ''].filter(Boolean).join(' ｜ '))}</div>` : ''}
+        </div>
+      `).join('');
+    }
+
+    function syncCurrentRatingRecord() {
+      const note = document.getElementById('feedbackNote')?.value.trim() || '';
+      const tags = [...selectedTags];
+      const prompt = currentPromptUsed || promptInput.value.trim();
+      if (!currentScore && tags.length === 0 && !note && !currentRecordId) return;
+      const records = loadRatingHistory();
+      if (!currentRecordId) currentRecordId = `rec_${Date.now()}`;
+      const item = { id: currentRecordId, time: formatNowTime(), prompt, score: currentScore, tags, note };
+      const idx = records.findIndex((r) => r.id === currentRecordId);
+      if (idx >= 0) records[idx] = item; else records.unshift(item);
+      saveRatingHistory(records.slice(0, 30));
+      renderRatingHistory();
+    }
+
+    function clearRatingHistory() {
+      localStorage.removeItem(RATING_HISTORY_KEY);
+      currentRecordId = null;
+      renderRatingHistory();
+    }
+
+    function resetRatingUI() {
+      currentScore = null;
+      currentRecordId = null;
+      selectedTags.clear();
+      document.querySelectorAll('.star-btn').forEach((b) => b.classList.remove('active'));
+      document.querySelectorAll('.tag-btn').forEach((b) => b.classList.remove('selected'));
+      const noteEl = document.getElementById('feedbackNote');
+      if (noteEl) noteEl.value = '';
+      const msgEl = document.getElementById('ratingMessage');
+      if (msgEl) msgEl.textContent = '尚未評分';
+    }
+
+    function rateImage(score) {
+      currentScore = score;
+      document.querySelectorAll('.star-btn').forEach((b) => b.classList.toggle('active', Number(b.dataset.score) === score));
+      document.getElementById('ratingMessage').textContent = `已評分：${score} 分`;
+      syncCurrentRatingRecord();
+    }
+
+    function toggleTag(btn, tagText) {
+      if (selectedTags.has(tagText)) { selectedTags.delete(tagText); btn.classList.remove('selected'); }
+      else { selectedTags.add(tagText); btn.classList.add('selected'); }
+      syncCurrentRatingRecord();
+    }
+
+    function applyFeedbackToPrompt() {
+      const note = document.getElementById('feedbackNote').value.trim();
+      const parts = [...(selectedTags.size ? [[...selectedTags].join('、')] : []), ...(note ? [note] : [])];
+      if (!parts.length) { alert('請先選擇回饋標籤或輸入調整意見！'); return; }
+      syncCurrentRatingRecord();
+      const base = promptInput.value.trim().split('，調整方向：')[0];
+      promptInput.value = base ? `${base}，調整方向：${parts.join('，')}` : parts.join('，');
+      document.getElementById('ratingMessage').textContent = '已將調整意見帶入上方提示詞欄位！';
+    }
+
+    function stopSpeakingImage() {
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      isSpeaking = false;
+      if (speakBtn) speakBtn.textContent = '🔊 說出這張圖片';
+    }
+
+    function speakImageText(text, { silentIfUnsupported = false } = {}) {
+      if (!('speechSynthesis' in window)) {
+        if (!silentIfUnsupported) alert('您的瀏覽器不支援語音朗讀功能。');
+        return false;
+      }
+      if (!text?.trim()) return false;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text.trim());
+      u.lang = 'zh-TW';
+      u.onstart = () => { isSpeaking = true; if (speakBtn) speakBtn.textContent = '⏹ 停止朗讀'; };
+      u.onend = u.onerror = () => { isSpeaking = false; if (speakBtn) speakBtn.textContent = '🔊 說出這張圖片'; };
+      window.speechSynthesis.speak(u);
+      return true;
+    }
+
+    function toggleSpeakImage() {
+      if (!generatedImage.getAttribute('src')) { alert('目前還沒有可朗讀的圖片！'); return; }
+      if (isSpeaking) stopSpeakingImage();
+      else speakImageText(currentImageSummary || `這張圖片是根據「${promptInput.value.trim()}」生成的畫面。`);
+    }
+
+    function downloadGeneratedImage() {
+      const src = generatedImage.getAttribute('src');
+      if (!src) { alert('目前還沒有可下載的圖片！'); return; }
+      const link = document.createElement('a');
+      link.href = src;
+      link.download = `openai-image-${Date.now()}.png`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SpeechRecognition) {
+      recognition = new SpeechRecognition();
+      recognition.lang = 'zh-TW';
+      recognition.onstart = () => { isRecording = true; voiceBtn.textContent = '⏹ 停止錄音'; voiceBtn.classList.add('recording'); voiceStatus.style.display = 'block'; };
+      recognition.onresult = (e) => { promptInput.value = e.results[0][0].transcript.trim(); };
+      recognition.onend = () => {
+        isRecording = false; voiceBtn.textContent = '🎤 語音輸入'; voiceBtn.classList.remove('recording'); voiceStatus.style.display = 'none';
+        if (autoGenerateToggle.checked && promptInput.value.trim()) generateImage();
+      };
+    } else if (voiceBtn) {
+      voiceBtn.disabled = true;
+    }
+
+    function toggleVoiceInput() {
+      if (!recognition) return;
+      if (isRecording) recognition.stop(); else recognition.start();
+    }
+
+    initOpenAiConfig();
+    renderRatingHistory();
+  </script>
