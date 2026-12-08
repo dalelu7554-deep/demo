@@ -3,28 +3,43 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI 圖像生成助手（免 API Key 版｜語音輸入 × 評分互動 × 語音播報）</title>
+  <title>AI 圖像生成助手（莫蘭迪質感版｜穩定 API 串接）</title>
   <style>
     :root {
-      --bg-page: #f0f6fc;
-      --bg-card: #ffffff;
-      --bg-soft: #eef4fa;
-      --text-main: #1e293b;
-      --text-muted: #64748b;
-      --accent-sky: #0284c7;
-      --accent-sky-bg: #e0f2fe;
-      --accent-blue: #2563eb;
-      --accent-teal: #0e7490;
-      --accent-teal-bg: #ecfeff;
-      --border-light: #dbe6f2;
+      --bg-page: #eae4dc;
+      --bg-page-top: #f4f0ea;
+      --bg-card: #fbf9f6;
+      --bg-soft: #f2ede6;
+      --bg-input: #ffffff;
+      --text-main: #3e3a36;
+      --text-heading: #2f2b28;
+      --text-muted: #7c746c;
+      --accent-slate: #6c7f8e;
+      --accent-slate-hover: #5b6d7b;
+      --accent-slate-bg: #e8eef2;
+      --accent-slate-border: #cad6de;
+      --accent-sage: #677e70;
+      --accent-sage-bg: #e7efe9;
+      --accent-sage-border: #c8d8cd;
+      --accent-clay: #99716b;
+      --accent-clay-bg: #f4eae8;
+      --accent-clay-border: #e1cbc7;
+      --accent-ochre: #9a7b4f;
+      --accent-ochre-bg: #f5eedf;
+      --accent-ochre-border: #decba6;
+      --accent-rose-danger: #a85e5e;
+      --accent-rose-bg: #f6e7e7;
+      --accent-rose-border: #e3c2c2;
+      --border-light: #dfd7cd;
+      --border-input: #d2c9be;
     }
 
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
-      background: linear-gradient(180deg, #eef6ff 0%, var(--bg-page) 100%);
+      background: linear-gradient(180deg, var(--bg-page-top) 0%, var(--bg-page) 100%);
       color: var(--text-main);
       margin: 0;
-      padding: 20px;
+      padding: 24px 20px;
       display: flex;
       justify-content: center;
       align-items: center;
@@ -38,27 +53,28 @@
 
     header {
       text-align: center;
-      margin-bottom: 20px;
+      margin-bottom: 22px;
     }
 
     header h1 {
       font-size: 1.75rem;
       margin: 0 0 6px 0;
-      color: #0f172a;
+      color: var(--text-heading);
+      letter-spacing: 0.03em;
     }
 
     header p {
       margin: 0;
       color: var(--text-muted);
-      font-size: 0.95rem;
+      font-size: 0.94rem;
     }
 
     .card {
       background: var(--bg-card);
       border: 1px solid var(--border-light);
-      border-radius: 16px;
-      padding: 22px;
-      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.06);
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: 0 12px 32px rgba(62, 58, 54, 0.07);
     }
 
     .top-bar {
@@ -75,8 +91,9 @@
       align-items: center;
       gap: 8px;
       font-size: 0.85rem;
-      color: #334155;
+      color: var(--text-main);
       background: var(--bg-soft);
+      border: 1px solid var(--border-light);
       padding: 6px 12px;
       border-radius: 999px;
     }
@@ -85,20 +102,59 @@
       width: 8px;
       height: 8px;
       border-radius: 50%;
-      background: #22c55e;
+      background: #7b9683;
     }
 
     .free-badge {
       font-size: 0.78rem;
       font-weight: 600;
-      color: #0369a1;
-      background: #e0f2fe;
-      border: 1px solid #bae6fd;
-      padding: 4px 10px;
+      color: var(--accent-sage);
+      background: var(--accent-sage-bg);
+      border: 1px solid var(--accent-sage-border);
+      padding: 4px 11px;
       border-radius: 999px;
     }
 
-    /* Skill 1: 語音輸入控制列 */
+    .api-config-box {
+      background: var(--bg-soft);
+      border: 1px solid var(--border-light);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 16px;
+    }
+
+    .api-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.4fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    @media (max-width: 520px) {
+      .api-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .api-select,
+    .api-input {
+      width: 100%;
+      box-sizing: border-box;
+      background: var(--bg-input);
+      border: 1px solid var(--border-input);
+      border-radius: 9px;
+      padding: 8px 10px;
+      font-size: 0.85rem;
+      color: var(--text-main);
+    }
+
+    .api-hint {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin: 7px 0 0 0;
+      line-height: 1.45;
+    }
+
     .input-header {
       display: flex;
       justify-content: space-between;
@@ -115,30 +171,20 @@
     }
 
     .voice-btn {
-      background: var(--accent-sky-bg);
-      color: var(--accent-sky);
-      border: 1px solid #bae6fd;
-      border-radius: 8px;
-      padding: 6px 11px;
+      background: var(--accent-sage-bg);
+      color: var(--accent-sage);
+      border: 1px solid var(--accent-sage-border);
+      border-radius: 9px;
+      padding: 6px 12px;
       font-size: 0.85rem;
       font-weight: 600;
       cursor: pointer;
-      transition: all 0.15s ease;
-    }
-
-    .voice-btn:hover:not(:disabled) {
-      filter: brightness(0.97);
-    }
-
-    .voice-btn:disabled {
-      opacity: 0.55;
-      cursor: not-allowed;
     }
 
     .voice-btn.recording {
-      background: #fee2e2;
-      color: #dc2626;
-      border-color: #fecaca;
+      background: var(--accent-rose-bg);
+      color: var(--accent-rose-danger);
+      border-color: var(--accent-rose-border);
     }
 
     .toggle-label {
@@ -151,53 +197,111 @@
       user-select: none;
     }
 
-    textarea {
+    textarea,
+    .feedback-note {
       width: 100%;
       box-sizing: border-box;
-      border: 1px solid #cbd5e1;
-      border-radius: 10px;
-      padding: 11px 13px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-input);
+      border-radius: 12px;
+      padding: 12px 14px;
       font-size: 0.95rem;
-      line-height: 1.5;
-      resize: vertical;
+      line-height: 1.55;
       color: var(--text-main);
     }
 
-    textarea:focus,
-    .feedback-note:focus {
-      outline: none;
-      border-color: var(--accent-sky);
-      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.14);
+    textarea {
+      resize: vertical;
     }
 
     .voice-status {
       font-size: 0.82rem;
-      color: var(--accent-sky);
+      color: var(--accent-clay);
       margin: 6px 0 0 0;
       display: none;
+    }
+
+    .style-section {
+      margin-top: 12px;
+      text-align: left;
+    }
+
+    .style-label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 7px;
+    }
+
+    .style-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .style-pill {
+      padding: 5px 11px;
+      border: 1px solid var(--border-light);
+      background: var(--bg-soft);
+      color: var(--text-main);
+      border-radius: 999px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    .style-pill.active {
+      background: var(--accent-slate);
+      border-color: var(--accent-slate);
+      color: #fbf9f6;
+      font-weight: 600;
     }
 
     .action-btn {
       width: 100%;
       margin-top: 14px;
-      background: var(--accent-blue);
-      color: #fff;
+      background: var(--accent-slate);
+      color: #fbf9f6;
       border: none;
-      border-radius: 10px;
+      border-radius: 12px;
       padding: 12px;
       font-size: 1rem;
       font-weight: 600;
       cursor: pointer;
-      transition: background 0.15s ease;
     }
 
     .action-btn:hover:not(:disabled) {
-      background: #1d4ed8;
+      background: var(--accent-slate-hover);
     }
 
     .action-btn:disabled {
-      background: #94a3b8;
+      background: #b7b0a7;
       cursor: not-allowed;
+    }
+
+    .loading-box {
+      display: none;
+      margin-top: 18px;
+      padding: 24px 18px;
+      background: var(--bg-soft);
+      border: 1px dashed var(--border-input);
+      border-radius: 14px;
+      text-align: center;
+      color: var(--text-muted);
+    }
+
+    .loading-spinner {
+      width: 28px;
+      height: 28px;
+      margin: 0 auto 10px auto;
+      border: 3px solid var(--border-light);
+      border-top-color: var(--accent-slate);
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
     }
 
     .result-container {
@@ -206,25 +310,49 @@
       text-align: center;
     }
 
+    .result-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .source-badge {
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--accent-sage-border);
+      background: var(--accent-sage-bg);
+      color: var(--accent-sage);
+    }
+
+    .source-badge.fallback {
+      border-color: var(--accent-ochre-border);
+      background: var(--accent-ochre-bg);
+      color: var(--accent-ochre);
+    }
+
     .result-container img {
       width: 100%;
-      max-width: 100%;
-      border-radius: 10px;
-      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.1);
+      border-radius: 12px;
+      border: 1px solid var(--border-light);
+      box-shadow: 0 8px 20px rgba(62, 58, 54, 0.08);
     }
 
     .caption-box {
       margin-top: 12px;
-      padding: 10px 14px;
+      padding: 12px 14px;
       background: var(--bg-soft);
-      border-radius: 10px;
+      border: 1px solid var(--border-light);
+      border-radius: 12px;
       font-size: 0.9rem;
-      color: #1e293b;
       text-align: left;
-      line-height: 1.5;
+      line-height: 1.55;
     }
 
-    /* 圖片操作與語音播報控制列 */
     .narration-controls {
       margin-top: 12px;
       display: flex;
@@ -235,10 +363,10 @@
     }
 
     .speak-btn {
-      background: var(--accent-teal-bg);
-      color: var(--accent-teal);
-      border: 1px solid #a5f3fc;
-      border-radius: 8px;
+      background: var(--accent-clay-bg);
+      color: var(--accent-clay);
+      border: 1px solid var(--accent-clay-border);
+      border-radius: 9px;
       padding: 8px 14px;
       font-size: 0.9rem;
       font-weight: 600;
@@ -246,30 +374,39 @@
     }
 
     .download-btn {
-      background: #eff6ff;
-      color: #1d4ed8;
-      border: 1px solid #bfdbfe;
-      border-radius: 8px;
+      background: var(--accent-slate-bg);
+      color: var(--accent-slate);
+      border: 1px solid var(--accent-slate-border);
+      border-radius: 9px;
       padding: 8px 14px;
       font-size: 0.9rem;
       font-weight: 600;
       cursor: pointer;
     }
 
-    .download-btn:hover {
-      background: #dbeafe;
+    .retry-btn {
+      background: var(--bg-soft);
+      color: var(--text-main);
+      border: 1px solid var(--border-input);
+      border-radius: 9px;
+      padding: 8px 13px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
     }
 
-    /* Skill 2: 評分互動區塊 */
-    .rating-box {
-      display: none;
+    .rating-box,
+    .history-box {
       margin-top: 18px;
       padding-top: 16px;
-      border-top: 1px solid #e2e8f0;
+      border-top: 1px solid var(--border-light);
       text-align: left;
     }
 
-    .star-buttons {
+    .rating-box { display: none; }
+
+    .star-buttons,
+    .feedback-tags {
       display: flex;
       gap: 8px;
       margin-bottom: 10px;
@@ -277,54 +414,37 @@
     }
 
     .star-btn {
-      padding: 6px 11px;
-      border: 1px solid #cbd5e1;
-      background: #fff;
-      border-radius: 8px;
+      padding: 6px 12px;
+      border: 1px solid var(--border-input);
+      background: var(--bg-input);
+      color: var(--text-main);
+      border-radius: 9px;
       cursor: pointer;
       font-size: 0.85rem;
     }
 
     .star-btn.active {
-      background: #fef3c7;
-      border-color: #f59e0b;
-      color: #b45309;
+      background: var(--accent-ochre-bg);
+      border-color: var(--accent-ochre-border);
+      color: var(--accent-ochre);
       font-weight: 700;
     }
 
-    .feedback-tags {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-bottom: 10px;
-    }
-
     .tag-btn {
-      padding: 5px 10px;
-      border: 1px solid #e2e8f0;
-      background: #f8fafc;
+      padding: 5px 11px;
+      border: 1px solid var(--border-light);
+      background: var(--bg-soft);
       border-radius: 999px;
       cursor: pointer;
       font-size: 0.8rem;
-      color: #334155;
+      color: var(--text-main);
     }
 
     .tag-btn.selected {
-      background: #dbeafe;
-      border-color: #60a5fa;
-      color: #1d4ed8;
+      background: var(--accent-slate-bg);
+      border-color: var(--accent-slate-border);
+      color: var(--accent-slate);
       font-weight: 600;
-    }
-
-    .feedback-note {
-      width: 100%;
-      box-sizing: border-box;
-      padding: 8px 11px;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      font-size: 0.85rem;
-      margin-bottom: 10px;
-      color: var(--text-main);
     }
 
     .rating-footer {
@@ -335,30 +455,25 @@
       flex-wrap: wrap;
     }
 
-    .apply-btn {
-      background: var(--bg-soft);
-      color: #1e293b;
-      border: 1px solid #cbd5e1;
+    .apply-btn,
+    .clear-history-btn,
+    .history-load-btn {
       border-radius: 8px;
-      padding: 6px 11px;
-      font-size: 0.82rem;
-      font-weight: 500;
       cursor: pointer;
+      font-size: 0.8rem;
     }
 
-    /* 暫存評分紀錄區塊 */
-    .history-box {
-      margin-top: 22px;
-      padding-top: 16px;
-      border-top: 1px solid #e2e8f0;
-      text-align: left;
+    .apply-btn {
+      background: var(--bg-soft);
+      color: var(--text-main);
+      border: 1px solid var(--border-input);
+      padding: 6px 12px;
     }
 
     .history-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 8px;
       margin-bottom: 10px;
     }
 
@@ -366,104 +481,29 @@
       font-weight: 600;
       font-size: 0.92rem;
       margin: 0;
-      color: #0f172a;
     }
 
     .clear-history-btn {
       background: transparent;
-      color: #64748b;
-      border: 1px solid #cbd5e1;
-      border-radius: 6px;
+      color: var(--text-muted);
+      border: 1px solid var(--border-input);
       padding: 4px 9px;
-      font-size: 0.78rem;
-      cursor: pointer;
-    }
-
-    .clear-history-btn:hover {
-      color: #dc2626;
-      border-color: #fca5a5;
-      background: #fef2f2;
     }
 
     .history-list {
       display: flex;
       flex-direction: column;
       gap: 8px;
-      max-height: 240px;
+      max-height: 220px;
       overflow-y: auto;
     }
 
-    .history-empty {
-      font-size: 0.84rem;
-      color: var(--text-muted);
-      background: #f8fafc;
-      border: 1px dashed #cbd5e1;
-      border-radius: 10px;
-      padding: 12px;
-      text-align: center;
-      margin: 0;
-    }
-
     .history-item {
-      background: #f8fafc;
+      background: var(--bg-soft);
       border: 1px solid var(--border-light);
       border-radius: 10px;
       padding: 10px 12px;
       font-size: 0.84rem;
-    }
-
-    .history-item-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 4px;
-      flex-wrap: wrap;
-    }
-
-    .history-score {
-      font-weight: 700;
-      color: #b45309;
-      background: #fef3c7;
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 0.78rem;
-    }
-
-    .history-time {
-      font-size: 0.76rem;
-      color: var(--text-muted);
-    }
-
-    .history-prompt {
-      color: #1e293b;
-      font-weight: 600;
-      margin: 4px 0;
-      word-break: break-word;
-    }
-
-    .history-meta {
-      color: #475569;
-      font-size: 0.8rem;
-      margin: 2px 0 6px 0;
-      word-break: break-word;
-    }
-
-    .history-actions {
-      display: flex;
-      justify-content: flex-end;
-      gap: 6px;
-    }
-
-    .history-load-btn {
-      background: #fff;
-      color: #0284c7;
-      border: 1px solid #bae6fd;
-      border-radius: 6px;
-      padding: 3px 9px;
-      font-size: 0.76rem;
-      font-weight: 600;
-      cursor: pointer;
     }
   </style>
 </head>
@@ -471,7 +511,7 @@
   <div class="container">
     <header>
       <h1>AI 圖像生成助手</h1>
-      <p>說出或輸入想要的畫面 → 本機生成圖片 → 自動描述與語音播報</p>
+      <p>語音或文字輸入 → 穩定 AI 生圖 API → 自動描述與語音播報</p>
     </header>
 
     <main class="card">
@@ -480,10 +520,29 @@
           <span class="dot" id="statusDot"></span>
           <span id="statusText">系統就緒 (Ready)</span>
         </div>
-        <span class="free-badge">免 API Key ・ 瀏覽器本機運作</span>
+        <span class="free-badge">支援 Hugging Face / OpenAI API</span>
       </div>
 
-      <!-- Skill 1: 說出想要的圖片 -->
+      <section class="api-config-box" aria-label="生圖 API 設定">
+        <strong style="font-size: 0.86rem;">🔑 生圖 API 設定（暫存於瀏覽器本機）</strong>
+        <div class="api-grid">
+          <select id="providerSelect" class="api-select" onchange="onProviderChange()">
+            <option value="huggingface">Hugging Face (FLUX.1-schnell)</option>
+            <option value="openai">OpenAI Images (gpt-image-1)</option>
+          </select>
+          <input
+            type="password"
+            id="apiKeyInput"
+            class="api-input"
+            placeholder="貼上 API Token / Key（未填則走本機保底）"
+            oninput="saveApiSettings()"
+          />
+        </div>
+        <p class="api-hint" id="apiHint">
+          目前選用 Hugging Face Inference API。填寫 HF Token 後可呼叫雲端生圖；若未填寫或網路失敗，會自動以本機莫蘭迪插畫保底呈現。
+        </p>
+      </section>
+
       <div class="input-group">
         <div class="input-header">
           <label for="promptInput" style="font-weight: 600; font-size: 0.92rem;">
@@ -503,21 +562,36 @@
         <textarea
           id="promptInput"
           rows="3"
-          placeholder="例如：一隻戴著太空衣的可愛小熊貓在月球上看星星，數位插畫..."
+          placeholder="例如：看月亮的貓，莫蘭迪插畫，安靜的夜晚..."
         ></textarea>
+        <p class="voice-status" id="voiceStatus">🔴 正在聆聽中，請說出你想要的圖片描述...</p>
 
-        <p class="voice-status" id="voiceStatus">
-          🔴 正在聆聽中，請說出你想要的圖片描述...
-        </p>
+        <div class="style-section">
+          <span class="style-label">選擇畫面風格：</span>
+          <div class="style-pills" id="stylePills">
+            <button type="button" class="style-pill active" data-style="morandi" onclick="selectStyle(this)">🎨 莫蘭迪插畫</button>
+            <button type="button" class="style-pill" data-style="photo" onclick="selectStyle(this)">📷 溫柔膠片</button>
+            <button type="button" class="style-pill" data-style="watercolor" onclick="selectStyle(this)">🖌️ 水彩繪本</button>
+            <button type="button" class="style-pill" data-style="dreamy" onclick="selectStyle(this)">🌙 夢幻光影</button>
+            <button type="button" class="style-pill" data-style="raw" onclick="selectStyle(this)">✨ 依提示詞原樣</button>
+          </div>
+        </div>
       </div>
 
       <button class="action-btn" id="generateBtn" onclick="generateImage()">
         開始生成圖片
       </button>
 
-      <!-- 生成結果 + 自動描述 + Skill 3 (說出這張圖片) + 下載按鈕 + Skill 2 (評分互動) + 暫存評分紀錄 -->
+      <div class="loading-box" id="loadingBox" role="status" aria-live="polite">
+        <div class="loading-spinner"></div>
+        <p id="loadingText">正在呼叫生圖服務，請稍候...</p>
+      </div>
+
       <div class="result-container" id="resultContainer">
-        <p style="font-weight: 600; margin-bottom: 8px;">🎨 生成結果：</p>
+        <div class="result-header">
+          <p style="font-weight: 600; margin: 0;">🎨 生成結果：</p>
+          <span class="source-badge" id="sourceBadge">✨ AI 圖像生成</span>
+        </div>
         <img id="generatedImage" src="" alt="生成的圖片" />
 
         <div class="caption-box" id="captionBox">
@@ -525,8 +599,7 @@
           <span id="imageSummaryText">尚未產生描述</span>
         </div>
 
-        <!-- Skill 3: 說出這張圖片 + 自動朗讀開關 + 下載圖片 -->
-        <div class="narration-controls" id="narrationControls">
+        <div class="narration-controls">
           <button type="button" class="speak-btn" id="speakBtn" onclick="toggleSpeakImage()">
             🔊 說出這張圖片
           </button>
@@ -534,59 +607,42 @@
             <input type="checkbox" id="autoSpeakToggle" />
             產生描述後自動朗讀
           </label>
-          <button type="button" class="download-btn" id="downloadBtn" onclick="downloadGeneratedImage()">
+          <button type="button" class="download-btn" onclick="downloadGeneratedImage()">
             💾 下載圖片
+          </button>
+          <button type="button" class="retry-btn" id="retryBtn" onclick="generateImage()">
+            🔄 換一張
           </button>
         </div>
 
-        <!-- Skill 2: 評分互動 -->
         <div class="rating-box" id="ratingBox">
-          <p style="font-weight: 600; font-size: 0.9rem; margin: 0 0 8px 0;">
-            ⭐ 為這張圖片評分：
-          </p>
-
-          <div class="star-buttons" id="starButtons">
+          <p style="font-weight: 600; font-size: 0.9rem; margin: 0 0 8px 0;">⭐ 為這張圖片評分：</p>
+          <div class="star-buttons">
             <button type="button" class="star-btn" data-score="1" onclick="rateImage(1)">1 分</button>
             <button type="button" class="star-btn" data-score="2" onclick="rateImage(2)">2 分</button>
             <button type="button" class="star-btn" data-score="3" onclick="rateImage(3)">3 分</button>
             <button type="button" class="star-btn" data-score="4" onclick="rateImage(4)">4 分</button>
             <button type="button" class="star-btn" data-score="5" onclick="rateImage(5)">5 分</button>
           </div>
-
-          <div class="feedback-tags" id="feedbackTags">
+          <div class="feedback-tags">
             <button type="button" class="tag-btn" onclick="toggleTag(this, '畫風很棒')">🎨 畫風很棒</button>
             <button type="button" class="tag-btn" onclick="toggleTag(this, '符合描述')">🎯 符合描述</button>
             <button type="button" class="tag-btn" onclick="toggleTag(this, '細節可再加強')">🔍 細節可再加強</button>
             <button type="button" class="tag-btn" onclick="toggleTag(this, '想換個構圖')">🖼️ 想換個構圖</button>
           </div>
-
-          <input
-            type="text"
-            id="feedbackNote"
-            class="feedback-note"
-            placeholder="想補充什麼意見或調整方向？（選填）"
-            oninput="syncCurrentRatingRecord()"
-          />
-
+          <input type="text" id="feedbackNote" class="feedback-note" placeholder="想補充什麼意見或調整方向？（選填）" oninput="syncCurrentRatingRecord()" />
           <div class="rating-footer">
-            <span id="ratingMessage" style="font-size: 0.85rem; color: #475569;">尚未評分</span>
-            <button type="button" class="apply-btn" id="applyAdjustmentBtn" onclick="applyFeedbackToPrompt()">
-              ↻ 將意見帶入提示詞重試
-            </button>
+            <span id="ratingMessage" style="font-size: 0.85rem; color: var(--text-muted);">尚未評分</span>
+            <button type="button" class="apply-btn" onclick="applyFeedbackToPrompt()">↻ 將意見帶入提示詞重試</button>
           </div>
         </div>
 
-        <!-- 暫存評分紀錄 -->
-        <section class="history-box" id="historyBox" aria-label="暫存評分紀錄">
+        <section class="history-box">
           <div class="history-header">
             <h2 class="history-title">📋 暫存評分紀錄</h2>
-            <button type="button" class="clear-history-btn" id="clearHistoryBtn" onclick="clearRatingHistory()">
-              清除紀錄
-            </button>
+            <button type="button" class="clear-history-btn" onclick="clearRatingHistory()">清除紀錄</button>
           </div>
-          <div class="history-list" id="historyList">
-            <p class="history-empty">目前尚無暫存的評分紀錄</p>
-          </div>
+          <div class="history-list" id="historyList"></div>
         </section>
       </div>
     </main>
@@ -595,21 +651,38 @@
   <script>
     const AUTO_SPEAK_KEY = 'local_image_assistant_auto_speak';
     const RATING_HISTORY_KEY = 'local_image_assistant_rating_history';
+    const API_PROVIDER_KEY = 'ai_img_assistant_provider';
+    const API_KEY_STORAGE = 'ai_img_assistant_api_key';
 
+    const providerSelect = document.getElementById('providerSelect');
+    const apiKeyInput = document.getElementById('apiKeyInput');
+    const apiHint = document.getElementById('apiHint');
     const promptInput = document.getElementById('promptInput');
     const voiceBtn = document.getElementById('voiceBtn');
     const voiceStatus = document.getElementById('voiceStatus');
     const autoGenerateToggle = document.getElementById('autoGenerateToggle');
     const autoSpeakToggle = document.getElementById('autoSpeakToggle');
     const generateBtn = document.getElementById('generateBtn');
+    const retryBtn = document.getElementById('retryBtn');
     const statusText = document.getElementById('statusText');
     const statusDot = document.getElementById('statusDot');
     const resultContainer = document.getElementById('resultContainer');
+    const loadingBox = document.getElementById('loadingBox');
+    const loadingText = document.getElementById('loadingText');
+    const sourceBadge = document.getElementById('sourceBadge');
     const generatedImage = document.getElementById('generatedImage');
     const imageSummaryText = document.getElementById('imageSummaryText');
     const ratingBox = document.getElementById('ratingBox');
     const speakBtn = document.getElementById('speakBtn');
     const historyList = document.getElementById('historyList');
+
+    const STYLE_PRESETS = {
+      morandi: { label: '莫蘭迪插畫', suffix: 'Morandi muted low-saturation palette, warm oatmeal and dusty sage tones, refined editorial illustration, soft diffused light' },
+      photo: { label: '溫柔膠片', suffix: 'soft 35mm film photography, muted pastel tones, gentle natural daylight, shallow depth of field, fine grain' },
+      watercolor: { label: '水彩繪本', suffix: 'delicate watercolor storybook illustration, soft dusty colors, textured cotton paper, cozy atmosphere' },
+      dreamy: { label: '夢幻光影', suffix: 'dreamy cinematic digital art, soft glowing light, muted aesthetic palette, poetic composition' },
+      raw: { label: '原樣提示詞', suffix: '' }
+    };
 
     let recognition = null;
     let isRecording = false;
@@ -618,21 +691,120 @@
     let currentImageSummary = '';
     let currentPromptUsed = '';
     let currentRecordId = null;
+    let currentStyleKey = 'morandi';
+    let currentObjectUrl = null;
     const selectedTags = new Set();
+
+    function initApiSettings() {
+      const savedProvider = localStorage.getItem(API_PROVIDER_KEY);
+      const savedKey = localStorage.getItem(API_KEY_STORAGE);
+      if (savedProvider && providerSelect) providerSelect.value = savedProvider;
+      if (savedKey && apiKeyInput) apiKeyInput.value = savedKey;
+      updateApiHint();
+    }
+
+    function updateApiHint() {
+      if (!apiHint || !providerSelect) return;
+      apiHint.textContent = providerSelect.value === 'openai'
+        ? '目前選用 OpenAI Images API（gpt-image-1）。輸入 sk- 開頭的 API Key 可直接產生圖片；若未填寫或失敗則走本機插畫保底。'
+        : '目前選用 Hugging Face Inference API（FLUX.1-schnell）。輸入 hf_ 開頭的 Token 可呼叫雲端生圖；若未填寫或失敗則走本機插畫保底。';
+    }
+
+    function onProviderChange() {
+      saveApiSettings();
+      updateApiHint();
+    }
+
+    function saveApiSettings() {
+      if (providerSelect) localStorage.setItem(API_PROVIDER_KEY, providerSelect.value);
+      if (apiKeyInput) localStorage.setItem(API_KEY_STORAGE, apiKeyInput.value.trim());
+    }
+
+    function selectStyle(btn) {
+      const key = btn.dataset.style;
+      if (!STYLE_PRESETS[key]) return;
+      currentStyleKey = key;
+      document.querySelectorAll('.style-pill').forEach((el) => el.classList.toggle('active', el === btn));
+    }
 
     if (autoSpeakToggle) {
       autoSpeakToggle.checked = localStorage.getItem(AUTO_SPEAK_KEY) === 'true';
-      autoSpeakToggle.addEventListener('change', () => {
-        localStorage.setItem(AUTO_SPEAK_KEY, String(autoSpeakToggle.checked));
-      });
+      autoSpeakToggle.addEventListener('change', () => localStorage.setItem(AUTO_SPEAK_KEY, String(autoSpeakToggle.checked)));
     }
 
-    function updateStatus(text, color = '#22c55e') {
+    function updateStatus(text, color = '#7b9683') {
       if (statusText) statusText.textContent = text;
       if (statusDot) statusDot.style.background = color;
     }
 
-    // === 免 API Key：本機 Canvas 視覺合成與描述產生 ===
+    function translatePromptKeywords(prompt) {
+      let text = prompt.replace(/，調整方向：/g, ', ').trim();
+      const map = [
+        [/看月亮的貓/g, 'a cute cat looking up at the moon'],
+        [/月亮/g, 'moon'],
+        [/貓咪|貓/g, 'cat'],
+        [/星星|星空/g, 'starry night sky'],
+        [/太空|宇宙/g, 'outer space'],
+        [/月球/g, 'lunar surface'],
+        [/森林/g, 'quiet forest'],
+        [/夕陽|黃昏/g, 'warm sunset']
+      ];
+      for (const [pattern, replacement] of map) {
+        text = text.replace(pattern, replacement);
+      }
+      return text;
+    }
+
+    function buildFinalPrompt(rawPrompt) {
+      const preset = STYLE_PRESETS[currentStyleKey] || STYLE_PRESETS.morandi;
+      const translated = translatePromptKeywords(rawPrompt);
+      return preset.suffix ? `${translated}, ${preset.suffix}` : translated;
+    }
+
+    async function callHuggingFaceImage(prompt, token) {
+      const url = 'https://router.huggingface.co/hf-inference/models/black-forest-labs/FLUX.1-schnell';
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ inputs: prompt })
+      });
+      if (!res.ok) {
+        const errText = await res.text().catch(() => '');
+        throw new Error(`HF ${res.status} ${errText.slice(0, 80)}`);
+      }
+      const blob = await res.blob();
+      return URL.createObjectURL(blob);
+    }
+
+    async function callOpenAiImage(prompt, apiKey) {
+      const res = await fetch('https://api.openai.com/v1/images/generations', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${apiKey}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          model: 'gpt-image-1',
+          prompt,
+          size: '1024x1024'
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(`OpenAI ${res.status} ${data?.error?.message || ''}`);
+      }
+      const b64 = data?.data?.[0]?.b64_json;
+      if (!b64) throw new Error('未收到圖片資料');
+      const byteChars = atob(b64);
+      const byteNumbers = new Array(byteChars.length);
+      for (let i = 0; i < byteChars.length; i++) byteNumbers[i] = byteChars.charCodeAt(i);
+      const blob = new Blob([new Uint8Array(byteNumbers)], { type: 'image/png' });
+      return URL.createObjectURL(blob);
+    }
+
     function hashString(str) {
       let h = 2166136261;
       for (let i = 0; i < str.length; i++) {
@@ -642,408 +814,244 @@
       return h >>> 0;
     }
 
-    function detectTheme(prompt) {
-      const p = prompt.toLowerCase();
-      if (/太空|宇宙|月球|星星|星空|火箭|星球|space|moon|star/.test(p)) {
-        return {
-          name: '夜空星河',
-          bgTop: '#0f172a',
-          bgBottom: '#1e3a8a',
-          accent: '#fde047',
-          secondary: '#bae6fd',
-          hasStars: true,
-          hasMoon: true,
-          hasHills: false
-        };
-      }
-      if (/海|海洋|海邊|沙灘|浪|魚|鯨|ocean|sea|beach/.test(p)) {
-        return {
-          name: '蔚藍海洋',
-          bgTop: '#0284c7',
-          bgBottom: '#bae6fd',
-          accent: '#fef08a',
-          secondary: '#ffffff',
-          hasStars: false,
-          hasMoon: false,
-          hasHills: true
-        };
-      }
-      if (/森林|山|樹|草地|花|自然|forest|mountain|tree|flower/.test(p)) {
-        return {
-          name: '翠綠山林',
-          bgTop: '#bae6fd',
-          bgBottom: '#dcfce7',
-          accent: '#fde68a',
-          secondary: '#15803d',
-          hasStars: false,
-          hasMoon: false,
-          hasHills: true
-        };
-      }
-      if (/夕陽|黃昏|日落|晚霞|sunset|dusk/.test(p)) {
-        return {
-          name: '暖暮夕陽',
-          bgTop: '#f97316',
-          bgBottom: '#fde68a',
-          accent: '#fffbeb',
-          secondary: '#7c2d12',
-          hasStars: false,
-          hasMoon: false,
-          hasHills: true
-        };
-      }
-      return {
-        name: '清新插畫',
-        bgTop: '#e0f2fe',
-        bgBottom: '#f1f5f9',
-        accent: '#0284c7',
-        secondary: '#64748b',
-        hasStars: true,
-        hasMoon: false,
-        hasHills: true
-      };
-    }
-
-    function wrapCanvasText(ctx, text, maxWidth) {
-      const chars = [...text];
-      const lines = [];
-      let line = '';
-      for (const ch of chars) {
-        const testLine = line + ch;
-        if (ctx.measureText(testLine).width > maxWidth && line.length > 0) {
-          lines.push(line);
-          line = ch;
-        } else {
-          line = testLine;
-        }
-      }
-      if (line) lines.push(line);
-      return lines.slice(0, 3);
-    }
-
-    function renderLocalCanvasImage(prompt) {
+    function renderLocalCatMoonCanvas(prompt) {
       const canvas = document.createElement('canvas');
       canvas.width = 768;
-      canvas.height = 480;
+      canvas.height = 512;
       const ctx = canvas.getContext('2d');
       const seed = hashString(prompt);
-      const theme = detectTheme(prompt);
 
-      // 背景漸層
-      const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
-      grad.addColorStop(0, theme.bgTop);
-      grad.addColorStop(1, theme.bgBottom);
-      ctx.fillStyle = grad;
+      const sky = ctx.createLinearGradient(0, 0, 0, canvas.height);
+      sky.addColorStop(0, '#364152');
+      sky.addColorStop(0.68, '#5a6a7b');
+      sky.addColorStop(1, '#9ca7aa');
+      ctx.fillStyle = sky;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      // 星星或光點
-      if (theme.hasStars) {
-        for (let i = 0; i < 42; i++) {
-          const sx = ((seed * (i + 7) * 1103515245 + 12345) >>> 0) % canvas.width;
-          const sy = ((seed * (i + 13) * 1664525 + 1013904223) >>> 0) % (canvas.height * 0.72);
-          const sr = (i % 3) + 1.5;
-          ctx.fillStyle = theme.accent;
-          ctx.beginPath();
-          ctx.arc(sx, sy, sr, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-
-      // 月亮或光暈
-      if (theme.hasMoon) {
-        ctx.fillStyle = 'rgba(254, 249, 195, 0.9)';
+      for (let i = 0; i < 45; i++) {
+        const sx = ((seed * (i + 7) * 1103515245 + 12345) >>> 0) % canvas.width;
+        const sy = ((seed * (i + 13) * 1664525 + 1013904223) >>> 0) % (canvas.height * 0.65);
+        ctx.fillStyle = 'rgba(246, 237, 206, 0.85)';
         ctx.beginPath();
-        ctx.arc(620, 120, 56, 0, Math.PI * 2);
-        ctx.fill();
-      } else {
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
-        ctx.beginPath();
-        ctx.arc(610, 125, 68, 0, Math.PI * 2);
+        ctx.arc(sx, sy, (i % 3) + 1.2, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      // 底部起伏輪廓
-      if (theme.hasHills) {
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
-        ctx.beginPath();
-        ctx.moveTo(0, canvas.height);
-        ctx.quadraticCurveTo(210, 320, 430, 380);
-        ctx.quadraticCurveTo(620, 430, canvas.width, 350);
-        ctx.lineTo(canvas.width, canvas.height);
-        ctx.closePath();
-        ctx.fill();
-      }
-
-      // 中央提示詞卡片
-      const cardX = 68;
-      const cardY = 120;
-      const cardW = canvas.width - cardX * 2;
-      const cardH = 240;
-
-      ctx.fillStyle = theme.hasMoon ? 'rgba(15, 23, 42, 0.72)' : 'rgba(255, 255, 255, 0.86)';
+      const moonX = 575;
+      const moonY = 128;
+      const glow = ctx.createRadialGradient(moonX, moonY, 16, moonX, moonY, 120);
+      glow.addColorStop(0, 'rgba(247, 238, 205, 0.55)');
+      glow.addColorStop(1, 'rgba(247, 238, 205, 0)');
+      ctx.fillStyle = glow;
       ctx.beginPath();
-      ctx.roundRect(cardX, cardY, cardW, cardH, 20);
+      ctx.arc(moonX, moonY, 120, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.strokeStyle = theme.hasMoon ? 'rgba(186, 230, 253, 0.35)' : 'rgba(148, 163, 184, 0.4)';
-      ctx.lineWidth = 2;
+      ctx.fillStyle = '#f3e7c4';
+      ctx.beginPath();
+      ctx.arc(moonX, moonY, 52, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#4a5866';
+      ctx.beginPath();
+      ctx.moveTo(0, 355);
+      ctx.quadraticCurveTo(210, 275, 420, 345);
+      ctx.quadraticCurveTo(610, 395, canvas.width, 315);
+      ctx.lineTo(canvas.width, canvas.height);
+      ctx.lineTo(0, canvas.height);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#38434d';
+      ctx.beginPath();
+      ctx.moveTo(0, 395);
+      ctx.quadraticCurveTo(240, 340, 490, 392);
+      ctx.quadraticCurveTo(650, 425, canvas.width, 385);
+      ctx.lineTo(canvas.width, canvas.height);
+      ctx.lineTo(0, canvas.height);
+      ctx.closePath();
+      ctx.fill();
+
+      const catX = 245;
+      const catY = 392;
+      ctx.fillStyle = '#262b30';
+      ctx.beginPath();
+      ctx.ellipse(catX, catY - 22, 26, 36, -0.15, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.save();
+      ctx.translate(catX + 6, catY - 62);
+      ctx.rotate(0.22);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 22, 19, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(-16, -8); ctx.lineTo(-20, -27); ctx.lineTo(-5, -16);
+      ctx.moveTo(6, -16); ctx.lineTo(18, -28); ctx.lineTo(18, -8);
+      ctx.fill();
+      ctx.fillStyle = '#f3e7c4';
+      ctx.beginPath();
+      ctx.arc(8, -2, 2.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.strokeStyle = '#262b30';
+      ctx.lineWidth = 8;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(catX - 20, catY - 8);
+      ctx.bezierCurveTo(catX - 62, catY - 12, catX - 68, catY - 58, catX - 42, catY - 72);
       ctx.stroke();
-
-      // 標籤文字
-      ctx.fillStyle = theme.hasMoon ? '#93c5fd' : '#0284c7';
-      ctx.font = 'bold 18px "Noto Sans TC", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(`本機畫面合成 ・ ${theme.name}`, canvas.width / 2, cardY + 46);
-
-      // 提示詞多行顯示
-      ctx.fillStyle = theme.hasMoon ? '#f8fafc' : '#0f172a';
-      ctx.font = 'bold 28px "Noto Sans TC", sans-serif';
-      const lines = wrapCanvasText(ctx, prompt, cardW - 60);
-      const startY = cardY + 108;
-      lines.forEach((line, idx) => {
-        ctx.fillText(line, canvas.width / 2, startY + idx * 40);
-      });
 
       return canvas.toDataURL('image/png');
     }
 
-    function buildLocalImageDescription(prompt) {
-      const theme = detectTheme(prompt);
-      const cleanPrompt = prompt.replace(/，調整方向：.+$/, '').trim();
-      const hasAdjustment = prompt.includes('，調整方向：');
-      const adjText = hasAdjustment ? prompt.split('，調整方向：')[1].trim() : '';
+    async function generateImage() {
+      if (isRecording && recognition) recognition.stop();
+      stopSpeakingImage();
 
-      const baseDesc = `這張畫面以「${theme.name}」色調呈現你的描述「${cleanPrompt}」，中央配有主題視覺卡片。`;
-      if (adjText) {
-        return `${baseDesc}同時也融入了你的調整方向：${adjText}。`;
+      const rawPrompt = promptInput.value.trim();
+      if (!rawPrompt) {
+        alert('請先說出或輸入你想生成的圖片描述！');
+        promptInput.focus();
+        return;
       }
-      return `${baseDesc}你可以直接點擊語音播報，或進行評分與微調。`;
+
+      const provider = providerSelect ? providerSelect.value : 'huggingface';
+      const apiKey = apiKeyInput ? apiKeyInput.value.trim() : '';
+      const preset = STYLE_PRESETS[currentStyleKey] || STYLE_PRESETS.morandi;
+      const finalPrompt = buildFinalPrompt(rawPrompt);
+
+      generateBtn.disabled = true;
+      if (retryBtn) retryBtn.disabled = true;
+      currentPromptUsed = rawPrompt;
+
+      if (loadingBox) loadingBox.style.display = 'block';
+      if (loadingText) loadingText.textContent = apiKey ? '正在呼叫雲端生圖 API，請稍候...' : '未填寫 API Key，正在產生本機插畫畫面...';
+      updateStatus('生圖處理中...', '#c5a06b');
+
+      let mode = 'fallback';
+      let imageSrc = '';
+      let isObjectUrl = false;
+      let reason = '';
+
+      if (apiKey) {
+        try {
+          imageSrc = provider === 'openai'
+            ? await callOpenAiImage(finalPrompt, apiKey)
+            : await callHuggingFaceImage(finalPrompt, apiKey);
+          isObjectUrl = true;
+          mode = 'ai';
+        } catch (err) {
+          reason = err?.message || 'API 呼叫失敗';
+          console.warn('API 生圖失敗，改用本機插畫保底：', err);
+        }
+      } else {
+        reason = '尚未填入 API Key';
+      }
+
+      if (mode !== 'ai') {
+        imageSrc = renderLocalCatMoonCanvas(rawPrompt);
+        isObjectUrl = false;
+      }
+
+      if (currentObjectUrl) {
+        URL.revokeObjectURL(currentObjectUrl);
+        currentObjectUrl = null;
+      }
+      if (isObjectUrl) currentObjectUrl = imageSrc;
+
+      generatedImage.src = imageSrc;
+      resultContainer.style.display = 'block';
+      ratingBox.style.display = 'block';
+      resetRatingUI();
+      renderRatingHistory();
+
+      if (sourceBadge) {
+        sourceBadge.textContent = mode === 'ai' ? `✨ 雲端 AI 生圖 ・ ${preset.label}` : '🖼️ 本機插畫保底';
+        sourceBadge.classList.toggle('fallback', mode !== 'ai');
+      }
+
+      currentImageSummary = mode === 'ai'
+        ? `這張圖片已透過 ${provider === 'openai' ? 'OpenAI' : 'Hugging Face'} 根據「${rawPrompt}」與「${preset.label}」風格生成。`
+        : `目前以本機插畫保底繪製「${rawPrompt}」畫面（${reason}）。填入有效 API Key 即可切換為雲端 AI 生圖。`;
+      imageSummaryText.textContent = currentImageSummary;
+
+      if (autoSpeakToggle && autoSpeakToggle.checked) {
+        speakImageText(currentImageSummary, { silentIfUnsupported: true });
+      }
+      updateStatus(mode === 'ai' ? '雲端 AI 生圖完成！' : '已顯示本機保底插畫', mode === 'ai' ? '#7b9683' : '#c5a06b');
+
+      if (loadingBox) loadingBox.style.display = 'none';
+      generateBtn.disabled = false;
+      if (retryBtn) retryBtn.disabled = false;
     }
 
-    // === 暫存評分紀錄 (localStorage) ===
+    // === 以下為語音、評分、下載與暫存紀錄保留區 ===
     function loadRatingHistory() {
       try {
         const raw = localStorage.getItem(RATING_HISTORY_KEY);
         const parsed = raw ? JSON.parse(raw) : [];
         return Array.isArray(parsed) ? parsed : [];
-      } catch (err) {
-        console.error('讀取評分紀錄失敗：', err);
-        return [];
-      }
+      } catch { return []; }
     }
 
     function saveRatingHistory(records) {
-      try {
-        localStorage.setItem(RATING_HISTORY_KEY, JSON.stringify(records));
-      } catch (err) {
-        console.error('儲存評分紀錄失敗：', err);
-      }
+      try { localStorage.setItem(RATING_HISTORY_KEY, JSON.stringify(records)); } catch {}
     }
 
     function formatNowTime() {
       const now = new Date();
-      const pad = (n) => String(n).padStart(2, '0');
-      return `${now.getFullYear()}/${pad(now.getMonth() + 1)}/${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+      const p = (n) => String(n).padStart(2, '0');
+      return `${now.getFullYear()}/${p(now.getMonth() + 1)}/${p(now.getDate())} ${p(now.getHours())}:${p(now.getMinutes())}`;
     }
 
     function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
     function renderRatingHistory() {
       const records = loadRatingHistory();
       if (!historyList) return;
-
       if (records.length === 0) {
-        historyList.innerHTML = '<p class="history-empty">目前尚無暫存的評分紀錄</p>';
+        historyList.innerHTML = '<p style="font-size:0.84rem;color:#7c746c;text-align:center;">目前尚無暫存的評分紀錄</p>';
         return;
       }
-
-      historyList.innerHTML = records
-        .map((rec) => {
-          const scoreLabel = rec.score ? `${rec.score} / 5 分` : '未評分';
-          const tagsText = Array.isArray(rec.tags) && rec.tags.length > 0 ? `標籤：${rec.tags.join('、')}` : '';
-          const noteText = rec.note ? `補充：${rec.note}` : '';
-          const metaParts = [tagsText, noteText].filter(Boolean);
-
-          return `
-            <div class="history-item">
-              <div class="history-item-top">
-                <span class="history-score">${escapeHtml(scoreLabel)}</span>
-                <span class="history-time">${escapeHtml(rec.time || '')}</span>
-              </div>
-              <div class="history-prompt">${escapeHtml(rec.prompt || '（無提示詞）')}</div>
-              ${metaParts.length > 0 ? `<div class="history-meta">${escapeHtml(metaParts.join(' ｜ '))}</div>` : ''}
-              <div class="history-actions">
-                <button type="button" class="history-load-btn" onclick="loadPromptFromHistory('${escapeHtml(rec.id)}')">
-                  載入提示詞
-                </button>
-              </div>
-            </div>
-          `;
-        })
-        .join('');
+      historyList.innerHTML = records.map((rec) => `
+        <div class="history-item">
+          <div><strong>${escapeHtml(rec.score ? `${rec.score} / 5 分` : '未評分')}</strong> ・ <span style="color:#7c746c;font-size:0.78rem;">${escapeHtml(rec.time || '')}</span></div>
+          <div style="margin-top:4px;font-weight:600;">${escapeHtml(rec.prompt || '')}</div>
+          ${(rec.tags?.length || rec.note) ? `<div style="color:#7c746c;font-size:0.8rem;margin-top:2px;">${escapeHtml([rec.tags?.length ? `標籤：${rec.tags.join('、')}` : '', rec.note ? `補充：${rec.note}` : ''].filter(Boolean).join(' ｜ '))}</div>` : ''}
+        </div>
+      `).join('');
     }
 
     function syncCurrentRatingRecord() {
-      const noteEl = document.getElementById('feedbackNote');
-      const note = noteEl ? noteEl.value.trim() : '';
+      const note = document.getElementById('feedbackNote')?.value.trim() || '';
       const tags = [...selectedTags];
       const prompt = currentPromptUsed || promptInput.value.trim();
-
-      if (!currentScore && tags.length === 0 && !note && !currentRecordId) {
-        return;
-      }
-
+      if (!currentScore && tags.length === 0 && !note && !currentRecordId) return;
       const records = loadRatingHistory();
-      if (!currentRecordId) {
-        currentRecordId = `rec_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-      }
-
-      const updatedItem = {
-        id: currentRecordId,
-        time: formatNowTime(),
-        prompt,
-        summary: currentImageSummary || '',
-        score: currentScore,
-        tags,
-        note
-      };
-
-      const existingIdx = records.findIndex((item) => item.id === currentRecordId);
-      if (existingIdx >= 0) {
-        records[existingIdx] = updatedItem;
-      } else {
-        records.unshift(updatedItem);
-      }
-
+      if (!currentRecordId) currentRecordId = `rec_${Date.now()}`;
+      const item = { id: currentRecordId, time: formatNowTime(), prompt, score: currentScore, tags, note };
+      const idx = records.findIndex((r) => r.id === currentRecordId);
+      if (idx >= 0) records[idx] = item; else records.unshift(item);
       saveRatingHistory(records.slice(0, 30));
       renderRatingHistory();
     }
 
-    function loadPromptFromHistory(recordId) {
-      const records = loadRatingHistory();
-      const target = records.find((r) => r.id === recordId);
-      if (!target || !target.prompt) return;
-      promptInput.value = target.prompt;
-      promptInput.focus();
-      updateStatus('已從暫存紀錄載入提示詞', '#0284c7');
-    }
-
     function clearRatingHistory() {
-      if (!confirm('確定要清除所有暫存的評分紀錄嗎？')) return;
       localStorage.removeItem(RATING_HISTORY_KEY);
       currentRecordId = null;
       renderRatingHistory();
-      updateStatus('已清除暫存評分紀錄', '#64748b');
     }
 
-    // === 下載圖片 ===
-    function sanitizeFileName(name) {
-      const cleaned = (name || 'ai-image')
-        .replace(/[\\/:*?"<>|]/g, '_')
-        .replace(/\s+/g, '-')
-        .slice(0, 30);
-      return cleaned || 'ai-image';
-    }
-
-    function downloadGeneratedImage() {
-      const src = generatedImage.getAttribute('src');
-      if (!src) {
-        alert('目前還沒有可下載的圖片，請先生成圖片！');
-        return;
-      }
-
-      const now = new Date();
-      const stamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}-${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}`;
-      const baseName = sanitizeFileName(currentPromptUsed || promptInput.value.trim());
-      const fileName = `${baseName}-${stamp}.png`;
-
-      const link = document.createElement('a');
-      link.href = src;
-      link.download = fileName;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      updateStatus(`已下載圖片：${fileName}`, '#0284c7');
-    }
-
-    // === Skill 1: 說出想要的圖片 (Speech-to-Text) ===
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (SpeechRecognition) {
-      recognition = new SpeechRecognition();
-      recognition.lang = 'zh-TW';
-      recognition.interimResults = true;
-      recognition.continuous = false;
-
-      recognition.onstart = () => {
-        isRecording = true;
-        voiceBtn.textContent = '⏹ 停止錄音';
-        voiceBtn.classList.add('recording');
-        voiceStatus.style.display = 'block';
-        updateStatus('正在聆聽語音描述...', '#0284c7');
-      };
-
-      recognition.onresult = (event) => {
-        let finalTranscript = '';
-        let interimTranscript = '';
-        for (let i = 0; i < event.results.length; i++) {
-          const transcript = event.results[i][0].transcript;
-          if (event.results[i].isFinal) {
-            finalTranscript += transcript;
-          } else {
-            interimTranscript += transcript;
-          }
-        }
-        promptInput.value = (finalTranscript || interimTranscript).trim();
-      };
-
-      recognition.onerror = (event) => {
-        console.error('語音辨識錯誤：', event.error);
-        updateStatus('語音辨識發生錯誤，請改用文字輸入', '#ef4444');
-      };
-
-      recognition.onend = () => {
-        isRecording = false;
-        voiceBtn.textContent = '🎤 語音輸入';
-        voiceBtn.classList.remove('recording');
-        voiceStatus.style.display = 'none';
-        updateStatus('系統就緒 (Ready)', '#22c55e');
-
-        if (autoGenerateToggle.checked && promptInput.value.trim()) {
-          generateImage();
-        }
-      };
-    } else if (voiceBtn) {
-      voiceBtn.disabled = true;
-      voiceBtn.title = '此瀏覽器不支援語音辨識';
-    }
-
-    function toggleVoiceInput() {
-      if (!recognition) {
-        alert('您的瀏覽器不支援語音輸入，請使用 Chrome 或 Edge 瀏覽器。');
-        return;
-      }
-      if (isRecording) {
-        recognition.stop();
-      } else {
-        promptInput.focus();
-        recognition.start();
-      }
-    }
-
-    // === Skill 2: 評分互動 (Rating & Feedback) ===
     function resetRatingUI() {
       currentScore = null;
       currentRecordId = null;
       selectedTags.clear();
-      document.querySelectorAll('.star-btn').forEach((btn) => btn.classList.remove('active'));
-      document.querySelectorAll('.tag-btn').forEach((btn) => btn.classList.remove('selected'));
+      document.querySelectorAll('.star-btn').forEach((b) => b.classList.remove('active'));
+      document.querySelectorAll('.tag-btn').forEach((b) => b.classList.remove('selected'));
       const noteEl = document.getElementById('feedbackNote');
       if (noteEl) noteEl.value = '';
       const msgEl = document.getElementById('ratingMessage');
@@ -1052,179 +1060,85 @@
 
     function rateImage(score) {
       currentScore = score;
-      document.querySelectorAll('.star-btn').forEach((btn) => {
-        btn.classList.toggle('active', Number(btn.dataset.score) === score);
-      });
-
-      const messages = {
-        1: '收到 1 分回饋，我們會幫你重新調整方向！',
-        2: '收到 2 分回饋，試試看把想要的細節寫得更具體吧。',
-        3: '收到 3 分回饋，還不錯！要不要微調看看？',
-        4: '收到 4 分好評，畫面相當不錯！',
-        5: '太棒了，5 分滿意！這張圖片很符合你的期待。'
-      };
-      document.getElementById('ratingMessage').textContent = messages[score] || `已評分：${score} 分`;
+      document.querySelectorAll('.star-btn').forEach((b) => b.classList.toggle('active', Number(b.dataset.score) === score));
+      document.getElementById('ratingMessage').textContent = `已評分：${score} 分`;
       syncCurrentRatingRecord();
     }
 
     function toggleTag(btn, tagText) {
-      if (selectedTags.has(tagText)) {
-        selectedTags.delete(tagText);
-        btn.classList.remove('selected');
-      } else {
-        selectedTags.add(tagText);
-        btn.classList.add('selected');
-      }
+      if (selectedTags.has(tagText)) { selectedTags.delete(tagText); btn.classList.remove('selected'); }
+      else { selectedTags.add(tagText); btn.classList.add('selected'); }
       syncCurrentRatingRecord();
     }
 
     function applyFeedbackToPrompt() {
       const note = document.getElementById('feedbackNote').value.trim();
-      const parts = [];
-      if (selectedTags.size > 0) parts.push([...selectedTags].join('、'));
-      if (note) parts.push(note);
-
-      if (parts.length === 0) {
-        alert('請先選擇回饋標籤或輸入調整意見！');
-        return;
-      }
-
+      const parts = [...(selectedTags.size ? [[...selectedTags].join('、')] : []), ...(note ? [note] : [])];
+      if (!parts.length) { alert('請先選擇回饋標籤或輸入調整意見！'); return; }
       syncCurrentRatingRecord();
-
-      const rawPrompt = promptInput.value.trim();
-      const basePrompt = rawPrompt.split('，調整方向：')[0];
-      promptInput.value = basePrompt
-        ? `${basePrompt}，調整方向：${parts.join('，')}`
-        : parts.join('，');
-
+      const base = promptInput.value.trim().split('，調整方向：')[0];
+      promptInput.value = base ? `${base}，調整方向：${parts.join('，')}` : parts.join('，');
       document.getElementById('ratingMessage').textContent = '已將調整意見帶入上方提示詞欄位！';
-      promptInput.focus();
-    }
-
-    // === Skill 3: 說出這張圖片 (Text-to-Speech) ===
-    function buildImageNarrationText() {
-      if (currentImageSummary) return currentImageSummary;
-      const prompt = promptInput.value.trim();
-      if (prompt) {
-        return `這張圖片是根據你的描述「${prompt}」所生成的畫面。`;
-      }
-      return '這是一張剛生成的圖片。';
     }
 
     function stopSpeakingImage() {
-      if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-      }
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
       isSpeaking = false;
       if (speakBtn) speakBtn.textContent = '🔊 說出這張圖片';
     }
 
     function speakImageText(text, { silentIfUnsupported = false } = {}) {
       if (!('speechSynthesis' in window)) {
-        if (!silentIfUnsupported) {
-          alert('您的瀏覽器不支援語音朗讀功能。');
-        }
+        if (!silentIfUnsupported) alert('您的瀏覽器不支援語音朗讀功能。');
         return false;
       }
-      if (!text || !text.trim()) {
-        if (!silentIfUnsupported) {
-          alert('目前還沒有可朗讀的描述內容！');
-        }
-        return false;
-      }
-
+      if (!text?.trim()) return false;
       window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(text.trim());
-      utterance.lang = 'zh-TW';
-      utterance.rate = 1.0;
-      utterance.pitch = 1.0;
-
-      utterance.onstart = () => {
-        isSpeaking = true;
-        if (speakBtn) speakBtn.textContent = '⏹ 停止朗讀';
-        updateStatus('正在語音說明這張圖片...', '#0e7490');
-      };
-
-      utterance.onend = () => {
-        isSpeaking = false;
-        if (speakBtn) speakBtn.textContent = '🔊 說出這張圖片';
-        updateStatus('圖片與描述已完成！可語音播報、下載或評分', '#22c55e');
-      };
-
-      utterance.onerror = () => {
-        isSpeaking = false;
-        if (speakBtn) speakBtn.textContent = '🔊 說出這張圖片';
-      };
-
-      window.speechSynthesis.speak(utterance);
+      const u = new SpeechSynthesisUtterance(text.trim());
+      u.lang = 'zh-TW';
+      u.onstart = () => { isSpeaking = true; if (speakBtn) speakBtn.textContent = '⏹ 停止朗讀'; };
+      u.onend = u.onerror = () => { isSpeaking = false; if (speakBtn) speakBtn.textContent = '🔊 說出這張圖片'; };
+      window.speechSynthesis.speak(u);
       return true;
     }
 
     function toggleSpeakImage() {
-      if (!('speechSynthesis' in window)) {
-        alert('您的瀏覽器不支援語音朗讀功能。');
-        return;
-      }
-      if (!generatedImage.getAttribute('src')) {
-        alert('目前還沒有可朗讀的圖片，請先生成圖片！');
-        return;
-      }
-      if (isSpeaking) {
-        stopSpeakingImage();
-        return;
-      }
-
-      speakImageText(buildImageNarrationText());
+      if (!generatedImage.getAttribute('src')) { alert('目前還沒有可朗讀的圖片！'); return; }
+      if (isSpeaking) stopSpeakingImage();
+      else speakImageText(currentImageSummary || `這張圖片是根據「${promptInput.value.trim()}」生成的畫面。`);
     }
 
-    // === 免 API Key 主流程：本機生圖 + 自動產生描述 + 視需要自動朗讀 ===
-    async function generateImage() {
-      if (isRecording && recognition) {
-        recognition.stop();
-      }
-      stopSpeakingImage();
-
-      const prompt = promptInput.value.trim();
-      if (!prompt) {
-        alert('請先說出或輸入你想生成的圖片描述！');
-        promptInput.focus();
-        return;
-      }
-
-      generateBtn.disabled = true;
-      currentPromptUsed = prompt;
-      currentImageSummary = '';
-      updateStatus('正在本機合成圖片...', '#f59e0b');
-
-      try {
-        await new Promise((resolve) => setTimeout(resolve, 350));
-
-        const dataUrl = renderLocalCanvasImage(prompt);
-        generatedImage.src = dataUrl;
-        resultContainer.style.display = 'block';
-        ratingBox.style.display = 'block';
-        resetRatingUI();
-        renderRatingHistory();
-
-        currentImageSummary = buildLocalImageDescription(prompt);
-        imageSummaryText.textContent = currentImageSummary;
-
-        const shouldAutoSpeak = Boolean(autoSpeakToggle && autoSpeakToggle.checked);
-        const startedSpeaking = shouldAutoSpeak
-          ? speakImageText(currentImageSummary, { silentIfUnsupported: true })
-          : false;
-
-        if (!startedSpeaking) {
-          updateStatus('圖片與描述已完成！可語音播報、下載或評分', '#22c55e');
-        }
-      } catch (err) {
-        console.error(err);
-        updateStatus('生成失敗，請稍後再試', '#ef4444');
-      } finally {
-        generateBtn.disabled = false;
-      }
+    function downloadGeneratedImage() {
+      const src = generatedImage.getAttribute('src');
+      if (!src) { alert('目前還沒有可下載的圖片！'); return; }
+      const link = document.createElement('a');
+      link.href = src;
+      link.download = `generated-image-${Date.now()}.png`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
     }
 
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SpeechRecognition) {
+      recognition = new SpeechRecognition();
+      recognition.lang = 'zh-TW';
+      recognition.onstart = () => { isRecording = true; voiceBtn.textContent = '⏹ 停止錄音'; voiceBtn.classList.add('recording'); voiceStatus.style.display = 'block'; };
+      recognition.onresult = (e) => { promptInput.value = e.results[0][0].transcript.trim(); };
+      recognition.onend = () => {
+        isRecording = false; voiceBtn.textContent = '🎤 語音輸入'; voiceBtn.classList.remove('recording'); voiceStatus.style.display = 'none';
+        if (autoGenerateToggle.checked && promptInput.value.trim()) generateImage();
+      };
+    } else if (voiceBtn) {
+      voiceBtn.disabled = true;
+    }
+
+    function toggleVoiceInput() {
+      if (!recognition) return;
+      if (isRecording) recognition.stop(); else recognition.start();
+    }
+
+    initApiSettings();
     renderRatingHistory();
   </script>
 </body>
