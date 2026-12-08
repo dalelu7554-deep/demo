@@ -698,4 +698,534 @@
         bgBottom: '#f1f5f9',
         accent: '#0284c7',
         secondary: '#64748b',
-        hasStars: true
+        hasStars: true,
+        hasMoon: false,
+        hasHills: true
+      };
+    }
+
+    function wrapCanvasText(ctx, text, maxWidth) {
+      const chars = [...text];
+      const lines = [];
+      let line = '';
+      for (const ch of chars) {
+        const testLine = line + ch;
+        if (ctx.measureText(testLine).width > maxWidth && line.length > 0) {
+          lines.push(line);
+          line = ch;
+        } else {
+          line = testLine;
+        }
+      }
+      if (line) lines.push(line);
+      return lines.slice(0, 3);
+    }
+
+    function renderLocalCanvasImage(prompt) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 768;
+      canvas.height = 480;
+      const ctx = canvas.getContext('2d');
+      const seed = hashString(prompt);
+      const theme = detectTheme(prompt);
+
+      // 背景漸層
+      const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+      grad.addColorStop(0, theme.bgTop);
+      grad.addColorStop(1, theme.bgBottom);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // 星星或光點
+      if (theme.hasStars) {
+        for (let i = 0; i < 42; i++) {
+          const sx = ((seed * (i + 7) * 1103515245 + 12345) >>> 0) % canvas.width;
+          const sy = ((seed * (i + 13) * 1664525 + 1013904223) >>> 0) % (canvas.height * 0.72);
+          const sr = (i % 3) + 1.5;
+          ctx.fillStyle = theme.accent;
+          ctx.beginPath();
+          ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // 月亮或光暈
+      if (theme.hasMoon) {
+        ctx.fillStyle = 'rgba(254, 249, 195, 0.9)';
+        ctx.beginPath();
+        ctx.arc(620, 120, 56, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+        ctx.beginPath();
+        ctx.arc(610, 125, 68, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 底部起伏輪廓
+      if (theme.hasHills) {
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+        ctx.beginPath();
+        ctx.moveTo(0, canvas.height);
+        ctx.quadraticCurveTo(210, 320, 430, 380);
+        ctx.quadraticCurveTo(620, 430, canvas.width, 350);
+        ctx.lineTo(canvas.width, canvas.height);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // 中央提示詞卡片
+      const cardX = 68;
+      const cardY = 120;
+      const cardW = canvas.width - cardX * 2;
+      const cardH = 240;
+
+      ctx.fillStyle = theme.hasMoon ? 'rgba(15, 23, 42, 0.72)' : 'rgba(255, 255, 255, 0.86)';
+      ctx.beginPath();
+      ctx.roundRect(cardX, cardY, cardW, cardH, 20);
+      ctx.fill();
+
+      ctx.strokeStyle = theme.hasMoon ? 'rgba(186, 230, 253, 0.35)' : 'rgba(148, 163, 184, 0.4)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // 標籤文字
+      ctx.fillStyle = theme.hasMoon ? '#93c5fd' : '#0284c7';
+      ctx.font = 'bold 18px "Noto Sans TC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`本機畫面合成 ・ ${theme.name}`, canvas.width / 2, cardY + 46);
+
+      // 提示詞多行顯示
+      ctx.fillStyle = theme.hasMoon ? '#f8fafc' : '#0f172a';
+      ctx.font = 'bold 28px "Noto Sans TC", sans-serif';
+      const lines = wrapCanvasText(ctx, prompt, cardW - 60);
+      const startY = cardY + 108;
+      lines.forEach((line, idx) => {
+        ctx.fillText(line, canvas.width / 2, startY + idx * 40);
+      });
+
+      return canvas.toDataURL('image/png');
+    }
+
+    function buildLocalImageDescription(prompt) {
+      const theme = detectTheme(prompt);
+      const cleanPrompt = prompt.replace(/，調整方向：.+$/, '').trim();
+      const hasAdjustment = prompt.includes('，調整方向：');
+      const adjText = hasAdjustment ? prompt.split('，調整方向：')[1].trim() : '';
+
+      const baseDesc = `這張畫面以「${theme.name}」色調呈現你的描述「${cleanPrompt}」，中央配有主題視覺卡片。`;
+      if (adjText) {
+        return `${baseDesc}同時也融入了你的調整方向：${adjText}。`;
+      }
+      return `${baseDesc}你可以直接點擊語音播報，或進行評分與微調。`;
+    }
+
+    // === 暫存評分紀錄 (localStorage) ===
+    function loadRatingHistory() {
+      try {
+        const raw = localStorage.getItem(RATING_HISTORY_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (err) {
+        console.error('讀取評分紀錄失敗：', err);
+        return [];
+      }
+    }
+
+    function saveRatingHistory(records) {
+      try {
+        localStorage.setItem(RATING_HISTORY_KEY, JSON.stringify(records));
+      } catch (err) {
+        console.error('儲存評分紀錄失敗：', err);
+      }
+    }
+
+    function formatNowTime() {
+      const now = new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${now.getFullYear()}/${pad(now.getMonth() + 1)}/${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function renderRatingHistory() {
+      const records = loadRatingHistory();
+      if (!historyList) return;
+
+      if (records.length === 0) {
+        historyList.innerHTML = '<p class="history-empty">目前尚無暫存的評分紀錄</p>';
+        return;
+      }
+
+      historyList.innerHTML = records
+        .map((rec) => {
+          const scoreLabel = rec.score ? `${rec.score} / 5 分` : '未評分';
+          const tagsText = Array.isArray(rec.tags) && rec.tags.length > 0 ? `標籤：${rec.tags.join('、')}` : '';
+          const noteText = rec.note ? `補充：${rec.note}` : '';
+          const metaParts = [tagsText, noteText].filter(Boolean);
+
+          return `
+            <div class="history-item">
+              <div class="history-item-top">
+                <span class="history-score">${escapeHtml(scoreLabel)}</span>
+                <span class="history-time">${escapeHtml(rec.time || '')}</span>
+              </div>
+              <div class="history-prompt">${escapeHtml(rec.prompt || '（無提示詞）')}</div>
+              ${metaParts.length > 0 ? `<div class="history-meta">${escapeHtml(metaParts.join(' ｜ '))}</div>` : ''}
+              <div class="history-actions">
+                <button type="button" class="history-load-btn" onclick="loadPromptFromHistory('${escapeHtml(rec.id)}')">
+                  載入提示詞
+                </button>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    function syncCurrentRatingRecord() {
+      const noteEl = document.getElementById('feedbackNote');
+      const note = noteEl ? noteEl.value.trim() : '';
+      const tags = [...selectedTags];
+      const prompt = currentPromptUsed || promptInput.value.trim();
+
+      if (!currentScore && tags.length === 0 && !note && !currentRecordId) {
+        return;
+      }
+
+      const records = loadRatingHistory();
+      if (!currentRecordId) {
+        currentRecordId = `rec_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      }
+
+      const updatedItem = {
+        id: currentRecordId,
+        time: formatNowTime(),
+        prompt,
+        summary: currentImageSummary || '',
+        score: currentScore,
+        tags,
+        note
+      };
+
+      const existingIdx = records.findIndex((item) => item.id === currentRecordId);
+      if (existingIdx >= 0) {
+        records[existingIdx] = updatedItem;
+      } else {
+        records.unshift(updatedItem);
+      }
+
+      saveRatingHistory(records.slice(0, 30));
+      renderRatingHistory();
+    }
+
+    function loadPromptFromHistory(recordId) {
+      const records = loadRatingHistory();
+      const target = records.find((r) => r.id === recordId);
+      if (!target || !target.prompt) return;
+      promptInput.value = target.prompt;
+      promptInput.focus();
+      updateStatus('已從暫存紀錄載入提示詞', '#0284c7');
+    }
+
+    function clearRatingHistory() {
+      if (!confirm('確定要清除所有暫存的評分紀錄嗎？')) return;
+      localStorage.removeItem(RATING_HISTORY_KEY);
+      currentRecordId = null;
+      renderRatingHistory();
+      updateStatus('已清除暫存評分紀錄', '#64748b');
+    }
+
+    // === 下載圖片 ===
+    function sanitizeFileName(name) {
+      const cleaned = (name || 'ai-image')
+        .replace(/[\\/:*?"<>|]/g, '_')
+        .replace(/\s+/g, '-')
+        .slice(0, 30);
+      return cleaned || 'ai-image';
+    }
+
+    function downloadGeneratedImage() {
+      const src = generatedImage.getAttribute('src');
+      if (!src) {
+        alert('目前還沒有可下載的圖片，請先生成圖片！');
+        return;
+      }
+
+      const now = new Date();
+      const stamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}-${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}`;
+      const baseName = sanitizeFileName(currentPromptUsed || promptInput.value.trim());
+      const fileName = `${baseName}-${stamp}.png`;
+
+      const link = document.createElement('a');
+      link.href = src;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      updateStatus(`已下載圖片：${fileName}`, '#0284c7');
+    }
+
+    // === Skill 1: 說出想要的圖片 (Speech-to-Text) ===
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SpeechRecognition) {
+      recognition = new SpeechRecognition();
+      recognition.lang = 'zh-TW';
+      recognition.interimResults = true;
+      recognition.continuous = false;
+
+      recognition.onstart = () => {
+        isRecording = true;
+        voiceBtn.textContent = '⏹ 停止錄音';
+        voiceBtn.classList.add('recording');
+        voiceStatus.style.display = 'block';
+        updateStatus('正在聆聽語音描述...', '#0284c7');
+      };
+
+      recognition.onresult = (event) => {
+        let finalTranscript = '';
+        let interimTranscript = '';
+        for (let i = 0; i < event.results.length; i++) {
+          const transcript = event.results[i][0].transcript;
+          if (event.results[i].isFinal) {
+            finalTranscript += transcript;
+          } else {
+            interimTranscript += transcript;
+          }
+        }
+        promptInput.value = (finalTranscript || interimTranscript).trim();
+      };
+
+      recognition.onerror = (event) => {
+        console.error('語音辨識錯誤：', event.error);
+        updateStatus('語音辨識發生錯誤，請改用文字輸入', '#ef4444');
+      };
+
+      recognition.onend = () => {
+        isRecording = false;
+        voiceBtn.textContent = '🎤 語音輸入';
+        voiceBtn.classList.remove('recording');
+        voiceStatus.style.display = 'none';
+        updateStatus('系統就緒 (Ready)', '#22c55e');
+
+        if (autoGenerateToggle.checked && promptInput.value.trim()) {
+          generateImage();
+        }
+      };
+    } else if (voiceBtn) {
+      voiceBtn.disabled = true;
+      voiceBtn.title = '此瀏覽器不支援語音辨識';
+    }
+
+    function toggleVoiceInput() {
+      if (!recognition) {
+        alert('您的瀏覽器不支援語音輸入，請使用 Chrome 或 Edge 瀏覽器。');
+        return;
+      }
+      if (isRecording) {
+        recognition.stop();
+      } else {
+        promptInput.focus();
+        recognition.start();
+      }
+    }
+
+    // === Skill 2: 評分互動 (Rating & Feedback) ===
+    function resetRatingUI() {
+      currentScore = null;
+      currentRecordId = null;
+      selectedTags.clear();
+      document.querySelectorAll('.star-btn').forEach((btn) => btn.classList.remove('active'));
+      document.querySelectorAll('.tag-btn').forEach((btn) => btn.classList.remove('selected'));
+      const noteEl = document.getElementById('feedbackNote');
+      if (noteEl) noteEl.value = '';
+      const msgEl = document.getElementById('ratingMessage');
+      if (msgEl) msgEl.textContent = '尚未評分';
+    }
+
+    function rateImage(score) {
+      currentScore = score;
+      document.querySelectorAll('.star-btn').forEach((btn) => {
+        btn.classList.toggle('active', Number(btn.dataset.score) === score);
+      });
+
+      const messages = {
+        1: '收到 1 分回饋，我們會幫你重新調整方向！',
+        2: '收到 2 分回饋，試試看把想要的細節寫得更具體吧。',
+        3: '收到 3 分回饋，還不錯！要不要微調看看？',
+        4: '收到 4 分好評，畫面相當不錯！',
+        5: '太棒了，5 分滿意！這張圖片很符合你的期待。'
+      };
+      document.getElementById('ratingMessage').textContent = messages[score] || `已評分：${score} 分`;
+      syncCurrentRatingRecord();
+    }
+
+    function toggleTag(btn, tagText) {
+      if (selectedTags.has(tagText)) {
+        selectedTags.delete(tagText);
+        btn.classList.remove('selected');
+      } else {
+        selectedTags.add(tagText);
+        btn.classList.add('selected');
+      }
+      syncCurrentRatingRecord();
+    }
+
+    function applyFeedbackToPrompt() {
+      const note = document.getElementById('feedbackNote').value.trim();
+      const parts = [];
+      if (selectedTags.size > 0) parts.push([...selectedTags].join('、'));
+      if (note) parts.push(note);
+
+      if (parts.length === 0) {
+        alert('請先選擇回饋標籤或輸入調整意見！');
+        return;
+      }
+
+      syncCurrentRatingRecord();
+
+      const rawPrompt = promptInput.value.trim();
+      const basePrompt = rawPrompt.split('，調整方向：')[0];
+      promptInput.value = basePrompt
+        ? `${basePrompt}，調整方向：${parts.join('，')}`
+        : parts.join('，');
+
+      document.getElementById('ratingMessage').textContent = '已將調整意見帶入上方提示詞欄位！';
+      promptInput.focus();
+    }
+
+    // === Skill 3: 說出這張圖片 (Text-to-Speech) ===
+    function buildImageNarrationText() {
+      if (currentImageSummary) return currentImageSummary;
+      const prompt = promptInput.value.trim();
+      if (prompt) {
+        return `這張圖片是根據你的描述「${prompt}」所生成的畫面。`;
+      }
+      return '這是一張剛生成的圖片。';
+    }
+
+    function stopSpeakingImage() {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+      isSpeaking = false;
+      if (speakBtn) speakBtn.textContent = '🔊 說出這張圖片';
+    }
+
+    function speakImageText(text, { silentIfUnsupported = false } = {}) {
+      if (!('speechSynthesis' in window)) {
+        if (!silentIfUnsupported) {
+          alert('您的瀏覽器不支援語音朗讀功能。');
+        }
+        return false;
+      }
+      if (!text || !text.trim()) {
+        if (!silentIfUnsupported) {
+          alert('目前還沒有可朗讀的描述內容！');
+        }
+        return false;
+      }
+
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text.trim());
+      utterance.lang = 'zh-TW';
+      utterance.rate = 1.0;
+      utterance.pitch = 1.0;
+
+      utterance.onstart = () => {
+        isSpeaking = true;
+        if (speakBtn) speakBtn.textContent = '⏹ 停止朗讀';
+        updateStatus('正在語音說明這張圖片...', '#0e7490');
+      };
+
+      utterance.onend = () => {
+        isSpeaking = false;
+        if (speakBtn) speakBtn.textContent = '🔊 說出這張圖片';
+        updateStatus('圖片與描述已完成！可語音播報、下載或評分', '#22c55e');
+      };
+
+      utterance.onerror = () => {
+        isSpeaking = false;
+        if (speakBtn) speakBtn.textContent = '🔊 說出這張圖片';
+      };
+
+      window.speechSynthesis.speak(utterance);
+      return true;
+    }
+
+    function toggleSpeakImage() {
+      if (!('speechSynthesis' in window)) {
+        alert('您的瀏覽器不支援語音朗讀功能。');
+        return;
+      }
+      if (!generatedImage.getAttribute('src')) {
+        alert('目前還沒有可朗讀的圖片，請先生成圖片！');
+        return;
+      }
+      if (isSpeaking) {
+        stopSpeakingImage();
+        return;
+      }
+
+      speakImageText(buildImageNarrationText());
+    }
+
+    // === 免 API Key 主流程：本機生圖 + 自動產生描述 + 視需要自動朗讀 ===
+    async function generateImage() {
+      if (isRecording && recognition) {
+        recognition.stop();
+      }
+      stopSpeakingImage();
+
+      const prompt = promptInput.value.trim();
+      if (!prompt) {
+        alert('請先說出或輸入你想生成的圖片描述！');
+        promptInput.focus();
+        return;
+      }
+
+      generateBtn.disabled = true;
+      currentPromptUsed = prompt;
+      currentImageSummary = '';
+      updateStatus('正在本機合成圖片...', '#f59e0b');
+
+      try {
+        await new Promise((resolve) => setTimeout(resolve, 350));
+
+        const dataUrl = renderLocalCanvasImage(prompt);
+        generatedImage.src = dataUrl;
+        resultContainer.style.display = 'block';
+        ratingBox.style.display = 'block';
+        resetRatingUI();
+        renderRatingHistory();
+
+        currentImageSummary = buildLocalImageDescription(prompt);
+        imageSummaryText.textContent = currentImageSummary;
+
+        const shouldAutoSpeak = Boolean(autoSpeakToggle && autoSpeakToggle.checked);
+        const startedSpeaking = shouldAutoSpeak
+          ? speakImageText(currentImageSummary, { silentIfUnsupported: true })
+          : false;
+
+        if (!startedSpeaking) {
+          updateStatus('圖片與描述已完成！可語音播報、下載或評分', '#22c55e');
+        }
+      } catch (err) {
+        console.error(err);
+        updateStatus('生成失敗，請稍後再試', '#ef4444');
+      } finally {
+        generateBtn.disabled = false;
+      }
+    }
+
+    renderRatingHistory();
+  </script>
+</body>
+</html>
