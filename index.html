@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI 圖像生成助手（語音輸入 × 評分互動 × 語音播報）</title>
+  <title>AI 圖像生成助手（免 API Key｜語音輸入 × 評分互動 × 語音播報）</title>
   <style>
     :root {
       --bg-page: #eae4dc;
@@ -473,7 +473,7 @@
   <div class="container">
     <header>
       <h1>AI 圖像生成助手</h1>
-      <p>語音或文字輸入 → 真實 AI 生圖 → 自動描述、語音播報與評分</p>
+      <p>語音或文字輸入 → 免 API Key AI 生圖 → 自動描述、語音播報與評分</p>
     </header>
 
     <main class="card">
@@ -482,7 +482,7 @@
           <span class="dot" id="statusDot"></span>
           <span id="statusText">系統就緒 (Ready)</span>
         </div>
-        <span class="mode-badge">真實生圖 API ・ 三技能整合版</span>
+        <span class="mode-badge">免 API Key ・ 三技能整合版</span>
       </div>
 
       <!-- 技能 1：語音輸入與提示詞 -->
@@ -532,7 +532,7 @@
       <div class="result-container" id="resultContainer">
         <div class="result-header">
           <p style="font-weight: 600; margin: 0;">🎨 生成結果：</p>
-          <span class="source-badge" id="sourceBadge">✨ AI 圖像生成</span>
+          <span class="source-badge" id="sourceBadge">✨ 免 API Key 生圖</span>
         </div>
 
         <img id="generatedImage" src="" alt="生成的圖片" />
@@ -611,7 +611,6 @@
   <script>
     const AUTO_SPEAK_KEY = 'fused_image_assistant_auto_speak';
     const RATING_HISTORY_KEY = 'fused_image_assistant_rating_history';
-    const IMAGE_API_ENDPOINT = '/api/generate-image';
 
     const promptInput = document.getElementById('promptInput');
     const voiceBtn = document.getElementById('voiceBtn');
@@ -682,6 +681,7 @@
       document.querySelectorAll('.style-pill').forEach((el) => el.classList.toggle('active', el === btn));
     }
 
+    // === 免 API Key 直接生圖 ===
     function buildComposedPrompt(rawPrompt, styleKey) {
       const preset = STYLE_PRESETS[styleKey] || STYLE_PRESETS.morandi;
       if (!preset.promptHint) return rawPrompt;
@@ -699,42 +699,40 @@
       return text;
     }
 
-    async function requestGeneratedImage({ rawPrompt, styleKey, variation }) {
+    function loadImageWithTimeout(url, timeoutMs = 25000) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        const timer = setTimeout(() => {
+          img.src = '';
+          reject(new Error('生圖逾時，請稍後再試或按「換一張」'));
+        }, timeoutMs);
+
+        img.onload = () => {
+          clearTimeout(timer);
+          resolve(url);
+        };
+        img.onerror = () => {
+          clearTimeout(timer);
+          reject(new Error('免 Key 圖片服務目前忙碌或拒絕連線，請稍後重試'));
+        };
+        img.src = url;
+      });
+    }
+
+    async function requestNoKeyImage({ rawPrompt, styleKey, variation }) {
       const preset = STYLE_PRESETS[styleKey] || STYLE_PRESETS.morandi;
       const composedPrompt = buildComposedPrompt(rawPrompt, styleKey);
+      const seed = Math.floor(Math.random() * 1000000) + variation;
+      const encodedPrompt = encodeURIComponent(composedPrompt);
+      const imageUrl = `https://gen.pollinations.ai/image/${encodedPrompt}?width=768&height=480&seed=${seed}&nologo=true`;
 
-      const response = await fetch(IMAGE_API_ENDPOINT, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          prompt: rawPrompt,
-          composedPrompt,
-          style: styleKey,
-          styleLabel: preset.label,
-          variation
-        })
-      });
-
-      const contentType = response.headers.get('content-type') || '';
-      const data = contentType.includes('application/json') ? await response.json() : {};
-
-      if (!response.ok) {
-        throw new Error(data.error || data.message || `生圖請求失敗（HTTP ${response.status}）`);
-      }
-
-      const imageUrl =
-        data.imageUrl ||
-        data.image ||
-        (data.base64 ? `data:${data.mimeType || 'image/png'};base64,${data.base64}` : '');
-
-      if (!imageUrl) {
-        throw new Error('後端未回傳可用的圖片網址或影像資料');
-      }
+      await loadImageWithTimeout(imageUrl);
 
       return {
         imageUrl,
-        description: data.description || data.caption || buildDefaultSummary(rawPrompt, styleKey),
-        providerLabel: data.providerLabel || `AI 生圖 ・ ${preset.label}`
+        description: buildDefaultSummary(rawPrompt, styleKey),
+        providerLabel: `免 Key 生圖 ・ ${preset.label}`
       };
     }
 
@@ -1040,10 +1038,10 @@
       generateBtn.disabled = true;
       if (retryBtn) retryBtn.disabled = true;
       currentPromptUsed = rawPrompt;
-      updateStatus('正在呼叫 AI 生成圖片，請稍候...', '#9a7b4f');
+      updateStatus('正在生成圖片（免 API Key），請稍候...', '#9a7b4f');
 
       try {
-        const result = await requestGeneratedImage({
+        const result = await requestNoKeyImage({
           rawPrompt,
           styleKey: currentStyleKey,
           variation: variationCounter
